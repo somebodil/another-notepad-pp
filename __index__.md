@@ -4,7 +4,7 @@ type: meta
 
 ## 규칙
 
-- `gapmiss/cm-code-editor`의 코드, 글, 그림을 들여오지 않음: 커뮤니티 디렉터리는 원작자의 승인 없는 포크를 받지 않음. 이름·id·`description`에 「Obsidian」을 쓰지 않음 (받지 않음).
+- `gapmiss/cm-code-editor`의 코드, 글, 그림을 들여오지 않음: 커뮤니티 디렉터리는 원작자의 승인 없는 포크를 받지 않음.
 - 고친 뒤 Obsidian 안에서도 확인 (README의 「Development」), 바꾼 동작의 확인을 더함: `e2e/desktop.mjs`(데스크톱 앱과 그 모바일 흉내), `e2e/android.mjs`(모바일의 모양이나 툴바를 바꾸면 폰과 태블릿 둘 다), `e2e/code.mjs`(심볼 이동), `e2e/stress.mjs`(극한 경우와 시간. 성능을 바꾸면 전후 비교).
 - 사용자의 파일을 망치지 않음: 텍스트가 아닌 파일에는 쓰지 않고, 고치지 않은 파일은 온 바이트 그대로, 고친 파일은 줄바꿈과 BOM을 되살려 돌려줌.
 - 사용자의 설정을 깨지 않음: 명령(`COMMANDS`)의 id는 바꾸거나 다시 쓰지 않고, 모르는 id는 지우지 않고 쓰지만 않음. 설정은 그 자리에서 고치지 않고 `changeSettings`로 새 객체를.
