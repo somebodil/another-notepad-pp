@@ -1,0 +1,59 @@
+{
+  "name": "another-notepad-pp",
+  "version": "0.9.0",
+  "description": "Edit code files with syntax highlighting and code folding. Every file that no other view opens comes here too, instead of to another app, on a computer, a phone and a tablet.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "node esbuild.config.mjs",
+    "build": "tsc && node esbuild.config.mjs production",
+    "typecheck": "tsc",
+    "lint": "eslint .",
+    "test": "node --test \"src/**/*.test.ts\"",
+    "check": "npm run typecheck && npm run lint && npm test"
+  },
+  "devDependencies": {
+    "@babel/runtime": "^8.1.8",
+    "@codemirror/autocomplete": "^6.18.0",
+    "@codemirror/commands": "^6.10.0",
+    "@codemirror/lang-cpp": "^6.0.0",
+    "@codemirror/lang-css": "^6.3.0",
+    "@codemirror/lang-go": "^6.0.0",
+    "@codemirror/lang-html": "^6.4.0",
+    "@codemirror/lang-java": "^6.0.0",
+    "@codemirror/lang-javascript": "^6.2.0",
+    "@codemirror/lang-json": "^6.0.0",
+    "@codemirror/lang-markdown": "^6.3.0",
+    "@codemirror/lang-php": "^6.0.0",
+    "@codemirror/lang-python": "^6.1.0",
+    "@codemirror/lang-rust": "^6.0.0",
+    "@codemirror/lang-sql": "^6.8.0",
+    "@codemirror/lang-xml": "^6.1.0",
+    "@codemirror/lang-yaml": "^6.1.0",
+    "@codemirror/language": "^6.10.0",
+    "@codemirror/legacy-modes": "^6.4.0",
+    "@codemirror/search": "^6.5.0",
+    "@codemirror/state": "6.5.0",
+    "@codemirror/view": "6.38.6",
+    "@lezer/highlight": "^1.2.0",
+    "@replit/codemirror-indentation-markers": "^6.5.3",
+    "@types/node": "^16.11.6",
+    "@uiw/codemirror-themes-all": "^4.25.10",
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
+    "esbuild": "^0.28.1",
+    "eslint": "^9.30.1",
+    "eslint-plugin-obsidianmd": "^0.6.0",
+    "obsidian": "^1.13.1",
+    "typescript": "^5.8.2",
+    "typescript-eslint": "^8.35.1"
+  },
+  "overrides": {
+    "@codemirror/state": "6.5.0",
+    "@codemirror/view": "6.38.6"
+  },
+  "allowScripts": {
+    "esbuild": true
+  }
+}

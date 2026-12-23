@@ -1,0 +1,557 @@
+/* The editor takes the whole tab, and scrolls by itself: the toolbar, on a phone,
+   and the message about a file that is not text are its neighbours. */
+.anpp-view {
+	display: grid;
+	grid-template-rows: minmax(0, 1fr) auto;
+	height: 100%;
+}
+
+.anpp-view .cm-editor {
+	min-width: 0;
+	/* Instead of CodeMirror's dotted frame: the cursor shows where the focus is. */
+	outline: none;
+	/* The guides of the indentation, in the colour of the text whatever the theme is
+	   (@replit/codemirror-indentation-markers has two fixed ones). */
+	--indent-marker-bg-color: rgb(from currentcolor r g b / 0.15);
+	--indent-marker-active-bg-color: rgb(from currentcolor r g b / 0.35);
+}
+
+/* The font of the settings goes over it. */
+.anpp-view .cm-scroller {
+	font-family: var(--font-monospace);
+}
+
+/* A narrow arrow is hard to hit. */
+.anpp-view .cm-foldGutter .cm-gutterElement {
+	padding-inline: var(--size-2-2);
+	cursor: var(--cursor);
+}
+
+/* What is found, the match that is next, and the same word elsewhere. */
+.anpp-view .cm-searchMatch {
+	border-radius: 2px;
+	background-color: rgba(var(--color-yellow-rgb), 0.25);
+}
+
+.anpp-view .cm-searchMatch-selected {
+	background-color: rgba(var(--color-orange-rgb), 0.45);
+}
+
+.anpp-view .cm-selectionMatch:not(.cm-searchMatch *) {
+	background-color: rgba(var(--mono-rgb-100), 0.12);
+}
+
+/* The mobile app pads the bottom of every view by the safe area, which on
+   Android takes in the keyboard while the app itself is already shorter by
+   it: in a view of fixed height that left the editor no room at all (tablet,
+   Obsidian 1.15.1). The room goes below the last line instead. */
+.is-mobile .workspace-leaf-content .view-content.anpp-view {
+	padding-bottom: 0;
+}
+
+.is-mobile .anpp-view .cm-content {
+	padding-bottom: max(var(--safe-area-inset-bottom), var(--size-4-8));
+}
+
+/* The row of keys above the keyboard of a phone or a tablet (toolbar.ts),
+   there while one types: the app is already shorter by the keyboard, so the
+   bottom of the view is the top of the keyboard. */
+.anpp-toolbar {
+	display: none;
+	flex: 0 0 auto;
+	align-items: center;
+	gap: var(--size-4-2);
+	padding-block: var(--size-4-1);
+	padding-inline: var(--size-4-2);
+	background-color: var(--background-primary);
+	box-shadow: 0 -1px var(--background-modifier-border);
+}
+
+.is-mobile .anpp-view.is-typing:not(.is-not-text) .anpp-toolbar {
+	display: flex;
+}
+
+.anpp-toolbar-keys {
+	display: flex;
+	flex: 1;
+	min-width: 0;
+	overflow-x: auto;
+	overflow-y: hidden;
+	touch-action: pan-x;
+	scrollbar-width: none;
+	background-color: var(--background-secondary);
+	border-radius: var(--radius-l);
+}
+
+.anpp-toolbar-keys::-webkit-scrollbar {
+	display: none;
+}
+
+.anpp-toolbar-key {
+	--icon-size: var(--icon-m);
+	display: grid;
+	flex: 0 0 auto;
+	place-items: center;
+	min-width: var(--toolbar-option-width, 40px);
+	height: var(--touch-size-m, 44px);
+	border-radius: var(--radius-l);
+	color: var(--text-normal);
+	font: var(--font-ui-medium) var(--font-monospace);
+	user-select: none;
+	-webkit-user-select: none;
+	-webkit-touch-callout: none;
+	-webkit-tap-highlight-color: transparent;
+}
+
+/* The finger is on the key, not on the icon or the text in it. */
+.anpp-toolbar-key > * {
+	pointer-events: none;
+}
+
+/* Text of one's own can be long. */
+.anpp-toolbar-key > span {
+	max-width: 12ch;
+	padding: 0 var(--size-4-2);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: pre;
+}
+
+.anpp-toolbar-key:active {
+	background-color: var(--background-modifier-active-hover);
+}
+
+.anpp-toolbar-key.mod-hide {
+	min-width: var(--touch-size-m, 44px);
+	background-color: var(--background-secondary);
+}
+
+/* The find and replace bar (search-panel.ts): the two fields under each other, and
+   beside each its buttons. */
+.anpp-view .cm-panels {
+	border-color: var(--background-modifier-border);
+	background-color: var(--background-secondary);
+	color: var(--text-normal);
+}
+
+.anpp-search {
+	display: grid;
+	grid-template-columns: minmax(8em, 20em) minmax(0, 1fr);
+	gap: var(--size-2-3) var(--size-4-2);
+	padding: var(--size-4-2);
+	font: var(--font-ui-small) var(--font-interface);
+}
+
+.anpp-search input[type="text"] {
+	width: 100%;
+	font-family: var(--font-monospace);
+}
+
+.anpp-search-buttons {
+	display: flex;
+	gap: var(--size-2-1);
+	align-items: center;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+
+.anpp-search-buttons > button {
+	flex-shrink: 0;
+}
+
+.anpp-search-switch {
+	min-width: 2.4em;
+	font-family: var(--font-monospace);
+}
+
+.anpp-search-switch.is-active {
+	background-color: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+
+.anpp-search-close {
+	margin-inline-start: auto;
+}
+
+/* The dialogs that ask for a name (file-dialogs.ts). */
+.anpp-name-dialog input[type="text"] {
+	width: 18em;
+	max-width: 100%;
+}
+
+.anpp-refusal {
+	min-height: 1.5em;
+	color: var(--text-error);
+	font-size: var(--font-ui-small);
+	text-align: end;
+}
+
+/* A row of the dialog that adds a key to the toolbar: its icon, then its name. */
+.anpp-key-suggestion {
+	display: flex;
+	align-items: center;
+	white-space: pre-wrap;
+}
+
+.anpp-key-suggestion-icon {
+	display: flex;
+	flex: none;
+	margin-inline-end: var(--size-4-2);
+	color: var(--text-muted);
+}
+
+/* A file that is not text: no editor, but what it is, and a button that hands it to another app.
+   CodeMirror's own theme sets the editor to `display: flex !important`, so only this hides it. */
+.anpp-view.is-not-text .cm-editor {
+	display: none !important;
+}
+
+.anpp-view .anpp-not-text {
+	padding: var(--size-4-8) var(--size-4-4);
+	color: var(--text-muted);
+	text-align: center;
+}
+
+/* The terminal (terminal/), and the lists of places in code (navigator.ts). */
+.workspace-leaf-content .view-content.anpp-terminal-view {
+	padding: 0;
+	overflow: hidden;
+}
+
+/* Its tab says already what it is, and the rows are few. */
+.workspace-leaf-content[data-type="another-notepad-pp-terminal"] > .view-header {
+	display: none;
+}
+
+.anpp-terminal {
+	width: 100%;
+	height: 100%;
+	background-color: var(--background-primary);
+}
+
+/* The room around the text is counted off here, and only here, when the rows
+   are. The status bar lies over the bottom of the window. */
+.anpp-terminal .xterm {
+	height: 100%;
+	padding: var(--size-4-2) var(--size-4-1) var(--size-4-6) var(--size-4-4);
+}
+
+/* Black in what xterm.js brings. */
+.anpp-terminal .xterm .xterm-viewport {
+	background-color: transparent;
+}
+
+.anpp-place {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--size-4-4);
+}
+
+.anpp-place-text {
+	overflow: hidden;
+	padding-inline-start: calc(var(--anpp-depth, 0) * var(--size-4-4));
+	font: var(--font-ui-small) var(--font-monospace);
+	text-overflow: ellipsis;
+	white-space: pre;
+}
+
+.anpp-place-where {
+	flex: 0 0 auto;
+	max-width: 50%;
+	overflow: hidden;
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	/* The end of a long path says more than its start. */
+	direction: rtl;
+	text-overflow: ellipsis;
+	unicode-bidi: plaintext;
+	white-space: nowrap;
+}
+
+/* What follows is xterm.css of @xterm/xterm 6.0.0, as it is. */
+/**
+ * Copyright (c) 2014 The xterm.js authors. All rights reserved.
+ * Copyright (c) 2012-2013, Christopher Jeffrey (MIT License)
+ * https://github.com/chjj/term.js
+ * @license MIT
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ *
+ * Originally forked from (with the author's permission):
+ *   Fabrice Bellard's javascript vt100 for jslinux:
+ *   http://bellard.org/jslinux/
+ *   Copyright (c) 2011 Fabrice Bellard
+ *   The original design remains. The terminal itself
+ *   has been extended to include xterm CSI codes, among
+ *   other features.
+ */
+
+/**
+ *  Default styles for xterm.js
+ */
+
+.xterm {
+    cursor: text;
+    position: relative;
+    user-select: none;
+    -ms-user-select: none;
+    -webkit-user-select: none;
+}
+
+.xterm.focus,
+.xterm:focus {
+    outline: none;
+}
+
+.xterm .xterm-helpers {
+    position: absolute;
+    top: 0;
+    /**
+     * The z-index of the helpers must be higher than the canvases in order for
+     * IMEs to appear on top.
+     */
+    z-index: 5;
+}
+
+.xterm .xterm-helper-textarea {
+    padding: 0;
+    border: 0;
+    margin: 0;
+    /* Move textarea out of the screen to the far left, so that the cursor is not visible */
+    position: absolute;
+    opacity: 0;
+    left: -9999em;
+    top: 0;
+    width: 0;
+    height: 0;
+    z-index: -5;
+    /** Prevent wrapping so the IME appears against the textarea at the correct position */
+    white-space: nowrap;
+    overflow: hidden;
+    resize: none;
+}
+
+.xterm .composition-view {
+    /* TODO: Composition position got messed up somewhere */
+    background: #000;
+    color: #FFF;
+    display: none;
+    position: absolute;
+    white-space: nowrap;
+    z-index: 1;
+}
+
+.xterm .composition-view.active {
+    display: block;
+}
+
+.xterm .xterm-viewport {
+    /* On OS X this is required in order for the scroll bar to appear fully opaque */
+    background-color: #000;
+    overflow-y: scroll;
+    cursor: default;
+    position: absolute;
+    right: 0;
+    left: 0;
+    top: 0;
+    bottom: 0;
+}
+
+.xterm .xterm-screen {
+    position: relative;
+}
+
+.xterm .xterm-screen canvas {
+    position: absolute;
+    left: 0;
+    top: 0;
+}
+
+.xterm-char-measure-element {
+    display: inline-block;
+    visibility: hidden;
+    position: absolute;
+    top: 0;
+    left: -9999em;
+    line-height: normal;
+}
+
+.xterm.enable-mouse-events {
+    /* When mouse events are enabled (eg. tmux), revert to the standard pointer cursor */
+    cursor: default;
+}
+
+.xterm.xterm-cursor-pointer,
+.xterm .xterm-cursor-pointer {
+    cursor: pointer;
+}
+
+.xterm.column-select.focus {
+    /* Column selection mode */
+    cursor: crosshair;
+}
+
+.xterm .xterm-accessibility:not(.debug),
+.xterm .xterm-message {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    right: 0;
+    z-index: 10;
+    color: transparent;
+    pointer-events: none;
+}
+
+.xterm .xterm-accessibility-tree:not(.debug) *::selection {
+  color: transparent;
+}
+
+.xterm .xterm-accessibility-tree {
+  font-family: monospace;
+  user-select: text;
+  white-space: pre;
+}
+
+.xterm .xterm-accessibility-tree > div {
+  transform-origin: left;
+  width: fit-content;
+}
+
+.xterm .live-region {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+}
+
+.xterm-dim {
+    /* Dim should not apply to background, so the opacity of the foreground color is applied
+     * explicitly in the generated class and reset to 1 here */
+    opacity: 1 !important;
+}
+
+.xterm-underline-1 { text-decoration: underline; }
+.xterm-underline-2 { text-decoration: double underline; }
+.xterm-underline-3 { text-decoration: wavy underline; }
+.xterm-underline-4 { text-decoration: dotted underline; }
+.xterm-underline-5 { text-decoration: dashed underline; }
+
+.xterm-overline {
+    text-decoration: overline;
+}
+
+.xterm-overline.xterm-underline-1 { text-decoration: overline underline; }
+.xterm-overline.xterm-underline-2 { text-decoration: overline double underline; }
+.xterm-overline.xterm-underline-3 { text-decoration: overline wavy underline; }
+.xterm-overline.xterm-underline-4 { text-decoration: overline dotted underline; }
+.xterm-overline.xterm-underline-5 { text-decoration: overline dashed underline; }
+
+.xterm-strikethrough {
+    text-decoration: line-through;
+}
+
+.xterm-screen .xterm-decoration-container .xterm-decoration {
+	z-index: 6;
+	position: absolute;
+}
+
+.xterm-screen .xterm-decoration-container .xterm-decoration.xterm-decoration-top-layer {
+	z-index: 7;
+}
+
+.xterm-decoration-overview-ruler {
+    z-index: 8;
+    position: absolute;
+    top: 0;
+    right: 0;
+    pointer-events: none;
+}
+
+.xterm-decoration-top {
+    z-index: 2;
+    position: relative;
+}
+
+
+
+/* Derived from vs/base/browser/ui/scrollbar/media/scrollbar.css */
+
+/* xterm.js customization: Override xterm's cursor style */
+.xterm .xterm-scrollable-element > .scrollbar {
+    cursor: default;
+}
+
+/* Arrows */
+.xterm .xterm-scrollable-element > .scrollbar > .scra {
+	cursor: pointer;
+	font-size: 11px !important;
+}
+
+.xterm .xterm-scrollable-element > .visible {
+	opacity: 1;
+
+	/* Background rule added for IE9 - to allow clicks on dom node */
+	background:rgba(0,0,0,0);
+
+	transition: opacity 100ms linear;
+	/* In front of peek view */
+	z-index: 11;
+}
+.xterm .xterm-scrollable-element > .invisible {
+	opacity: 0;
+	pointer-events: none;
+}
+.xterm .xterm-scrollable-element > .invisible.fade {
+	transition: opacity 800ms linear;
+}
+
+/* Scrollable Content Inset Shadow */
+.xterm .xterm-scrollable-element > .shadow {
+	position: absolute;
+	display: none;
+}
+.xterm .xterm-scrollable-element > .shadow.top {
+	display: block;
+	top: 0;
+	left: 3px;
+	height: 3px;
+	width: 100%;
+	box-shadow: var(--vscode-scrollbar-shadow, #000) 0 6px 6px -6px inset;
+}
+.xterm .xterm-scrollable-element > .shadow.left {
+	display: block;
+	top: 3px;
+	left: 0;
+	height: 100%;
+	width: 3px;
+	box-shadow: var(--vscode-scrollbar-shadow, #000) 6px 0 6px -6px inset;
+}
+.xterm .xterm-scrollable-element > .shadow.top-left-corner {
+	display: block;
+	top: 0;
+	left: 0;
+	height: 3px;
+	width: 3px;
+}
+.xterm .xterm-scrollable-element > .shadow.top.left {
+	box-shadow: var(--vscode-scrollbar-shadow, #000) 6px 0 6px -6px inset;
+}
