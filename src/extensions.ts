@@ -59,7 +59,7 @@ const tabs = keep((size: number): Extension => [
 // the suggestions come first, as in autocompletion's own keymap, which is off.
 const keys = keep((json: string): Extension => {
 	const [shortcuts, folding] = JSON.parse(json) as [PluginSettings['shortcuts'], boolean];
-	const { suggestions, others } = keyBindings(shortcuts, APPLE, folding, Platform.isDesktop);
+	const { suggestions, others } = keyBindings(shortcuts, APPLE, folding);
 	return [Prec.highest(keymap.of(suggestions)), keymap.of(others)];
 });
 

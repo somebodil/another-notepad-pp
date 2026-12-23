@@ -452,7 +452,7 @@ const shortcutSettings = async (page, where) => {
     return true;
   })()`);
   const opened = await page.eval(`__k.open()`);
-  check(`${where}: the page of the shortcuts shows the 100 commands, in their groups`, opened.rows === 100 && opened.headings.join() === "Code,Terminal,Find and replace,Edit,Lines,Delete,Move the cursor,Select,Undo,Fold,Suggestions", opened);
+  check(`${where}: the page of the shortcuts shows the 98 commands, in their groups`, opened.rows === 98 && opened.headings.join() === "Code,Find and replace,Edit,Lines,Delete,Move the cursor,Select,Undo,Fold,Suggestions", opened);
   const shown = await page.eval(`({ find: __k.chips("Find"), replace: __k.chips("Replace") })`);
   const show = (letter) => (MOD === "Meta" ? "⌘" : "Ctrl+") + letter;
   check(`${where}: find shows ${show("F")} and replace ${show("R")}`, shown.find.join() === show("F") && shown.replace.join() === show("R"), shown);
@@ -626,25 +626,6 @@ try {
   const mobile = await ready(page);
   check("mobile: the app runs as on a phone, with the plugin", mobile.mobile && mobile.plugins.includes(ID), mobile);
   await page.send("Emulation.setDeviceMetricsOverride", { width: 800, height: 1280, deviceScaleFactor: 1, mobile: true });
-  const traces = await page.eval(`(async () => {
-    app.setting.open();
-    app.setting.openTabById("${ID}");
-    await new Promise((r) => setTimeout(r, 500));
-    const name = (row) => row.querySelector(".setting-item-name")?.textContent;
-    const text = document.querySelector(".modal.mod-settings")?.textContent ?? "";
-    [...document.querySelectorAll(".setting-item")].find((row) => name(row) === "Keyboard shortcuts").click();
-    await new Promise((r) => setTimeout(r, 500));
-    const page = [...document.querySelectorAll(".setting-page-content")].pop();
-    const out = {
-      settings: text.includes("Editor") && !/terminal|Shell on/i.test(text.replace(/Keyboard shortcuts.*?Hotkeys\\./, "")),
-      shortcuts: page.querySelectorAll(".setting-command-hotkeys").length,
-      page: /terminal/i.test(page.textContent),
-      commands: Object.keys(app.commands.commands).filter((id) => id.startsWith("${ID}:")),
-    };
-    app.setting.close();
-    return out;
-  })()`);
-  check("mobile: nothing of the terminal is there: no settings, no shortcuts, no commands", traces.settings && traces.shortcuts === 98 && !traces.page && !traces.commands.some((id) => /terminal|run-file/.test(id)), traces);
   await scenario(page, "mobile");
   await page.screenshot(join(work, "mobile.png"));
   await tap(page, "Dockerfile");

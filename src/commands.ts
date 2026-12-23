@@ -88,7 +88,7 @@ import { ask, joinLines, nextSymbol, previousSymbol, selectSymbol } from './ide.
 import { indentLess, indentMore } from './indent.ts';
 
 /** Where a command shows in the settings, in this order. */
-export const GROUPS = ['Code', 'Terminal', 'Find and replace', 'Edit', 'Lines', 'Delete', 'Move the cursor', 'Select', 'Undo', 'Fold', 'Suggestions'] as const;
+export const GROUPS = ['Code', 'Find and replace', 'Edit', 'Lines', 'Delete', 'Move the cursor', 'Select', 'Undo', 'Fold', 'Suggestions'] as const;
 
 export interface EditorCommand {
 	name: string;
@@ -105,8 +105,6 @@ export interface EditorCommand {
 	// Its keys do nothing else even when the command finds nothing to do, as
 	// the undo of the browser would otherwise undo what CodeMirror did.
 	stopsKey?: boolean;
-	// Only on a computer.
-	computer?: boolean;
 	// Offered for the toolbar of a phone or a tablet: its icon (Lucide).
 	icon?: string;
 	// On the toolbar, runs again and again while held, as an arrow key.
@@ -232,9 +230,6 @@ export const COMMANDS = new Map<string, EditorCommand>([
 	['forward', { name: 'Forward again', group: 'Code', run: ask('goForward'), keys: ['Mod-Alt-ArrowRight'], icon: 'redo-dot' }],
 	['select-symbol', { name: 'Select the symbol everywhere in the file, to rename it', group: 'Code', run: selectSymbol, keys: ['Shift-F6'], stopsKey: true, icon: 'replace-all' }],
 	['join-lines', { name: 'Join lines', group: 'Lines', run: joinLines, keys: ['Ctrl-Shift-j'] }],
-
-	['terminal', { name: 'Show or hide the terminal', group: 'Terminal', run: ask('toggleTerminal'), keys: ['F12', 'Alt-F12'], computer: true }],
-	['run-file', { name: 'Run the file in the terminal', group: 'Terminal', run: ask('runFile'), keys: ['Shift-F10'], mac: ['Shift-F10', 'Ctrl-r'], computer: true }],
 
 	['undo', { name: 'Undo', group: 'Undo', run: undo, keys: ['Mod-z'], stopsKey: true, icon: 'undo-2' }],
 	['redo', { name: 'Redo', group: 'Undo', run: redo, keys: ['Mod-y', 'Mod-Shift-z'], mac: ['Mod-Shift-z'], stopsKey: true, icon: 'redo-2' }],

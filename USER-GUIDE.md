@@ -4,7 +4,6 @@ What each part does, and every setting. The [README](README.md) tells what the p
 
 - Files: [which open here](#which-files-open-here), [make one](#make-a-file), [rename one](#rename-a-file-with-its-extension)
 - Editing: [the editor](#the-editor), [find and replace](#find-and-replace), [getting around in code](#getting-around-in-code), [shortcuts](#shortcuts)
-- [The terminal](#the-terminal)
 - [On a phone or a tablet](#on-a-phone-or-a-tablet)
 - [Settings](#settings), [languages](#languages), [when something is wrong](#when-something-is-wrong)
 
@@ -83,18 +82,6 @@ These work the same in every language, as they go by the text: a definition is a
 
 The lists leave out files over 1 MB and the folders of others' code, such as `node_modules`, `venv`, `dist`, and `build`. On a phone or a tablet, add these commands to the [toolbar](#choose-the-keys).
 
-## The terminal
-
-On a computer, F12 opens a terminal below the editor or the note, and F12 in the terminal hides it again. What runs in it goes on while it is hidden. On most Macs F12 needs the Fn key; Alt+F12 does the same, and you can [choose another key](#change-a-shortcut).
-
-- It is a real terminal: `vim`, `top`, `ssh`, and the like work. It takes the colors of your Obsidian theme, light or dark, and the font of the editor.
-- **New terminal**, in the command palette, opens another one in a tab beside it. Closing a tab, or `exit`, ends its shell.
-- **Run the file in the terminal** (Shift+F10, on a Mac also Ctrl+R) saves the open file and runs it with the command for its extension. You can [change the commands](#settings).
-- A place that a program prints, such as `src/a.ts:12:5` or `File "a.py", line 3`, is a link when the file is in the vault.
-- While the terminal has the focus, keys go to the shell and not to Obsidian, except Cmd on a Mac and the key that hides it. On Windows and Linux, Ctrl+C copies when something is selected and stops the program otherwise, and Ctrl+V pastes.
-
-There is no terminal on a phone or a tablet: the Obsidian app there cannot start programs.
-
 ## Shortcuts
 
 Those that the editor starts with. Mod is Cmd on a Mac and Ctrl elsewhere.
@@ -113,8 +100,6 @@ Those that the editor starts with. Mod is Cmd on a Mac and Ctrl elsewhere.
 | Structure of the file | Mod+F12 |
 | Back, forward | Mod+Alt+Left, Mod+Alt+Right |
 | Select the symbol everywhere, to rename it | Shift+F6 |
-| Show or hide the terminal | F12 or Alt+F12 |
-| Run the file in the terminal | Shift+F10, on a Mac also Ctrl+R |
 
 | Edit | |
 | --- | --- |
@@ -133,7 +118,7 @@ In a code file these keys come before the hotkeys of Obsidian that are the same:
 
 ### Change a shortcut
 
-Open **Settings → another-notepad-pp → Keyboard shortcuts**. The page lists every command of the editor with its keys, in groups: code, the terminal, find and replace, editing, lines, deleting, moving the cursor, selecting, undo, folding, and the suggestions of autocompletion.
+Open **Settings → another-notepad-pp → Keyboard shortcuts**. The page lists every command of the editor with its keys, in groups: code, find and replace, editing, lines, deleting, moving the cursor, selecting, undo, folding, and the suggestions of autocompletion.
 
 - The **+** next to a command waits for a key. Press it: a key that types text needs Ctrl, Alt, or Cmd with it. Escape or a click elsewhere stops waiting.
 - A key that another command has moves to this one, and a notice tells you from which. Some keys do one thing or another by the moment: Escape closes the suggestions, then extra cursors, then the search bar. Giving such a key to another command takes it from all of them.
@@ -204,14 +189,6 @@ They are under **Settings → another-notepad-pp**. A change works at once in th
 | Tab size | How many spaces Tab indents by: 2 or 4 | 4 |
 | Keyboard shortcuts | [The keys of every command](#change-a-shortcut) | [These](#shortcuts) |
 
-**Terminal,** on a computer only
-
-| Setting | What it does | At first |
-| --- | --- | --- |
-| Shell on macOS, Windows, Linux | The command line that a new terminal starts, one for each system, so that synced settings fit all of them. For example `zsh -l`, `pwsh -NoLogo`, or `"C:\Program Files\Git\bin\bash.exe" -l` | `bash -l`, `powershell.exe -NoLogo`, `bash` |
-| Folder of a new terminal | The vault, or the folder of the open file | The vault |
-| Commands that run a file | A line for each language, such as `py: python3 {file}`. Several extensions are separated by commas | Python, JavaScript, TypeScript, shell, PowerShell, Go, Ruby, PHP, Lua, Java |
-
 **Phone and tablet**
 
 | Setting | What it does | At first |
@@ -243,7 +220,3 @@ Obsidian keeps `md` for its notes and `svg` for its pictures.
 **An extension that I took off the list still opens here.** Turn the plugin off and on. And with **Open every other file here** on, it goes on opening here when nothing else opens it.
 
 **"... is not UTF-8 text, so it is not shown here."** The file is not text, or in an older encoding. **Open in another app** hands it on. Saved there as UTF-8, it opens here.
-
-**Run the file says that a program is not found.** The command must be there on your computer. On Windows Python is often `python` or `py` instead of `python3`: change the line under **Commands that run a file**.
-
-**On Windows, Korean, Japanese or Chinese text shows twice in the terminal.** Windows PowerShell 5.1 does so to text that its progress bar covered for a moment. `cls` clears it; PowerShell 7 (`pwsh`) as the shell is a newer program to try.

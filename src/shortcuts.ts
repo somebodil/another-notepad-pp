@@ -4,7 +4,6 @@
 // Node.js alone.
 import type { KeyBinding } from '@codemirror/view';
 import { COMMANDS } from './commands.ts';
-import type { EditorCommand } from './commands.ts';
 
 /** The keys of the commands that were changed, by id; the others keep the keys they come with. */
 export type Shortcuts = Record<string, string[]>;
@@ -144,29 +143,18 @@ export function setKeys(shortcuts: Shortcuts, id: string, keys: string[], apple:
 	return others;
 }
 
-/** Whether a key press is one of the keys of a command. */
-export function isKeyOf(id: string, press: KeyPress, shortcuts: Shortcuts, apple: boolean): boolean {
-	const pressed = keyOf(press, apple);
-	return pressed !== null && keysOf(id, shortcuts, apple).some((key) => sameKey(key, pressed, apple));
-}
-
 /** The commands whose keys were changed, among those that this version knows. */
 export function changedCommands(shortcuts: Shortcuts): string[] {
 	return Object.keys(shortcuts).filter((id) => COMMANDS.has(id));
-}
-
-/** The commands of this device, by id. */
-export function commandsOf(computer: boolean): [string, EditorCommand][] {
-	return [...COMMANDS].filter(([, command]) => computer || !command.computer);
 }
 
 /**
  * The key bindings of the shortcuts: those of the suggestions apart, to come
  * before all others, and those of folding only while it is on.
  */
-export function keyBindings(shortcuts: Shortcuts, apple: boolean, folding: boolean, computer: boolean): { suggestions: KeyBinding[]; others: KeyBinding[] } {
+export function keyBindings(shortcuts: Shortcuts, apple: boolean, folding: boolean): { suggestions: KeyBinding[]; others: KeyBinding[] } {
 	const suggestions: KeyBinding[] = [], others: KeyBinding[] = [];
-	for (const [id, command] of commandsOf(computer)) {
+	for (const [id, command] of COMMANDS) {
 		if (command.folding && !folding) continue;
 		for (const key of keysOf(id, shortcuts, apple)) {
 			(command.group === 'Suggestions' ? suggestions : others).push({

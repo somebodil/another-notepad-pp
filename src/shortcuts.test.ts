@@ -6,7 +6,7 @@ import { foldKeymap } from '@codemirror/language';
 import { searchKeymap } from '@codemirror/search';
 import { closeBracketsKeymap, completionKeymap } from '@codemirror/autocomplete';
 import { COMMANDS, GROUPS } from './commands.ts';
-import { addKey, changedCommands, commandsOf, defaultKeys, keyBindings, keyOf, keysOf, readShortcuts, sameKey, setKeys, showKey } from './shortcuts.ts';
+import { addKey, changedCommands, defaultKeys, keyBindings, keyOf, keysOf, readShortcuts, sameKey, setKeys, showKey } from './shortcuts.ts';
 import type { KeyPress } from './shortcuts.ts';
 
 const PLATFORMS = [['mac', true], ['win', false], ['linux', false]] as const;
@@ -107,23 +107,15 @@ test('a key given to a command is taken from the commands that had it; the keys 
 });
 
 test('the key bindings: the keys of now, the suggestions apart, the find bar, and folding only while it is on', () => {
-	const { suggestions, others } = keyBindings({ replace: ['Mod-h'] }, false, false, true);
+	const { suggestions, others } = keyBindings({ replace: ['Mod-h'] }, false, false);
 	assert.ok(suggestions.length > 0 && suggestions.every((binding) => [...COMMANDS.values()].some((command) => command.group === 'Suggestions' && command.run === binding.run)));
 	assert.ok(others.some((binding) => binding.key === 'Mod-h' && binding.scope === 'editor search-panel'));
 	assert.ok(!others.some((binding) => binding.key === 'Mod-r'));
 	assert.ok(others.some((binding) => binding.key === 'Mod-f' && binding.scope === 'editor search-panel'));
 	assert.ok(others.some((binding) => binding.key === 'Mod-z' && binding.preventDefault && binding.scope === undefined));
 	assert.ok(!others.some((binding) => binding.run === COMMANDS.get('fold')!.run));
-	assert.ok(keyBindings({}, true, true, true).others.some((binding) => binding.key === 'Mod-Alt-[' && binding.run === COMMANDS.get('fold')!.run));
+	assert.ok(keyBindings({}, true, true).others.some((binding) => binding.key === 'Mod-Alt-[' && binding.run === COMMANDS.get('fold')!.run));
 	// Backspace deletes a bracket pair before it deletes one character.
-	const backspace = keyBindings({}, false, true, true).others.filter((binding) => binding.key === 'Backspace').map((binding) => binding.run);
+	const backspace = keyBindings({}, false, true).others.filter((binding) => binding.key === 'Backspace').map((binding) => binding.run);
 	assert.deepEqual(backspace, [COMMANDS.get('delete-bracket-pair')!.run, COMMANDS.get('delete-left')!.run]);
-});
-
-test('a phone has no commands of the terminal, nor their keys', () => {
-	const run = COMMANDS.get('terminal')!.run;
-	const bound = (computer: boolean) => keyBindings({}, false, true, computer).others.some((binding) => binding.run === run);
-	assert.ok(bound(true));
-	assert.ok(!bound(false));
-	assert.ok(!commandsOf(false).some(([, { group }]) => group === 'Terminal'));
 });

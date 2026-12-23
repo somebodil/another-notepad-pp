@@ -1,11 +1,11 @@
 // Where the keyboard shortcuts of the editor are changed: a page of the
 // settings with every command (commands.ts) and its keys, as in Obsidian's
 // own Hotkeys, whose look it borrows.
-import { Notice, Platform, Scope, setIcon } from 'obsidian';
+import { Notice, Scope, setIcon } from 'obsidian';
 import type { App, SettingDefinitionItem, SettingDefinitionPage } from 'obsidian';
 import { COMMANDS, GROUPS } from './commands';
 import { APPLE } from './extensions';
-import { addKey, changedCommands, commandsOf, defaultKeys, keyOf, keysOf, setKeys, showKey } from './shortcuts';
+import { addKey, changedCommands, defaultKeys, keyOf, keysOf, setKeys, showKey } from './shortcuts';
 import type { Shortcuts } from './shortcuts';
 import './internals';
 
@@ -62,9 +62,8 @@ export function shortcutsPage({ app, shortcuts, change }: ShortcutsPage): Settin
 		change(next);
 	};
 
-	const commands = commandsOf(Platform.isDesktop);
-	const shown = GROUPS.filter((group) => commands.some(([, command]) => command.group === group));
-	const groups: SettingDefinitionItem[] = shown.map((group) => ({
+	const commands = [...COMMANDS];
+	const groups: SettingDefinitionItem[] = GROUPS.map((group) => ({
 		type: 'group',
 		heading: group,
 		items: commands.filter(([, command]) => command.group === group).map(([id, command]) => ({

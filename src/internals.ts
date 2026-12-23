@@ -17,15 +17,6 @@ declare module 'obsidian' {
 		openWithDefaultApp?(path: string): unknown;
 	}
 
-	interface WorkspaceTabs {
-		// The part of the split that it takes, in percent.
-		setDimension?(size: number): void;
-	}
-
-	interface WorkspaceMobileDrawer {
-		setDimension?(size: number): void;
-	}
-
 	interface WorkspaceLeaf {
 		// Writes the name and the icon of the view on the tab.
 		updateHeader?(): void;

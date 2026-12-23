@@ -171,6 +171,13 @@ export class CodeView extends TextFileView {
 		this.editor.focus();
 	}
 
+	/** Whoever opens a file here may name a line, and a column, from 0, as Obsidian itself does for a note. */
+	override setEphemeralState(state: unknown): void {
+		super.setEphemeralState(state);
+		const { line, column } = (state ?? {}) as { line?: unknown; column?: unknown };
+		if (typeof line === 'number') this.goTo(line, typeof column === 'number' ? column : 0);
+	}
+
 	override async onLoadFile(file: TFile): Promise<void> {
 		this.notText?.remove();
 		this.notText = null;

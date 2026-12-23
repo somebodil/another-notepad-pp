@@ -13,7 +13,6 @@ The [user guide](USER-GUIDE.md) explains every part of it.
 - **It colors code** in 24 languages, in the colors of your Obsidian theme or in one of 45 themes. Blocks fold, brackets close themselves, and the words of the file are suggested while you type.
 - **It finds and replaces** with match case, whole words, and regular expressions, and edits in many places at once with several cursors.
 - **It knows its way around code** without a language server, in any language: the next occurrence, the definition, the usages in all files, the structure of a file, and the way back.
-- **It has a terminal,** on a computer: F12 opens a real one below the editor, for bash, PowerShell or any other shell. Shift+F10 runs the open file in it, and a place such as `src/a.ts:12` that a program prints is a link.
 - **Its keys are yours.** Every command of the editor has its shortcuts in the settings, and each can be changed.
 - **On a phone or a tablet** a row of keys sits above the keyboard: indent, arrows, undo and redo, the symbols of code, comment, find, and a key that puts the keyboard down. Add, remove and reorder them, or make one that types a text of your own, such as `=> `.
 - **It makes and renames files** with any extension, which Obsidian by itself does not. A tab shows the whole name, so `app.ts` and `app.js` are not mixed up.
@@ -43,12 +42,11 @@ Turn off other plugins that open code files, or they and this one want the same 
 ## What it reaches outside the vault
 
 - The plugin itself uses no network, collects nothing, and needs no account.
-- The terminal starts a shell of your computer when you open it. What you run there has your rights, as in any other terminal: it can read and change files outside the vault, and use the network. Without the terminal open, the plugin starts no program.
 - A file that is not text can be handed to the app your computer or phone opens it with, when you press the button for it. Everything else the plugin reads and writes is in the vault.
 
 ## State
 
-0.9.0 was checked inside Obsidian 1.15.1, in the desktop app and in its emulation of the mobile app, on a Mac. On Windows 11 the last version checked was 0.8.2, and in the app for Android, on the Android emulator, 0.6.0. The terminal has not run on Linux.
+0.10.0 was checked inside Obsidian 1.15.1, in the desktop app and in its emulation of the mobile app, on a Mac. On Windows 11 the last version checked was 0.8.2, and in the app for Android, on the Android emulator, 0.6.0.
 
 In the desktop app and its emulation of the mobile app, a test vault was opened and its files were clicked or tapped in the file explorer (`e2e/desktop.mjs`):
 
@@ -60,13 +58,11 @@ In the desktop app and its emulation of the mobile app, a test vault was opened 
 - In the settings, in both, keys of the toolbar were added (an action, and a text of one's own), moved, removed, several right after each other, saved, and the original ones put back; in the emulation also dragged by a finger. An open editor took the new keys over at once, left out one that the plugin does not know, and kept the one that puts the keyboard down. The actions that can be added did what they say, except for those of find and replace, which were not tapped.
 - On the computer, a file was made in the root of the vault, one beside another file, and one in a folder that was not there yet; a name that was there opened its file, unchanged. Renaming refused a name with a colon, without an extension, with an extension that nothing opens, and of another file, each with its reason. A `.py` file renamed to `.md` went on as a note in its tab, and renamed to `.js` as code again. Every button of the find and replace bar did what it says.
 - Keys pressed as a keyboard does, in both: Cmd+F opened find and Cmd+R replace, each with the cursor in its field, and Escape closed the bar. In the bar, Cmd+F went to the find field, Cmd+G from match to match, and Cmd+Z stayed the field's own. Cmd+D selected one occurrence at a time, an arrow and a letter worked as before, and Cmd+P, which the editor does not have, opened Obsidian's command palette. With replace changed to Cmd+H in the settings, Cmd+H opened it in the open editor at once, and Cmd+R did nothing more.
-- On the page of the keyboard shortcuts, on the computer, the 89 commands showed in their nine groups. A key pressed after the plus (Cmd+E, a hotkey of Obsidian) was added, and Escape stopped the waiting, the settings staying open. The key of Find given to Replace was taken from Find, with a notice. The x removed a key, only the changed commands were saved, and Restore all put back every key.
+- On the page of the keyboard shortcuts, on the computer, the 98 commands showed in their ten groups. A key pressed after the plus (Cmd+E, a hotkey of Obsidian) was added, and Escape stopped the waiting, the settings staying open. The key of Find given to Replace was taken from Find, with a notice. The x removed a key, only the changed commands were saved, and Restore all put back every key.
 
-The commands for code and the terminal, on the computer (`e2e/code.mjs`), with bash on the Mac and PowerShell on Windows:
+The commands for code, on the computer (`e2e/code.mjs`):
 
 - F7 went from occurrence to occurrence, and Shift+F6 selected all of them. The definition was found in the file, and in two other files with both to choose from; the usages came from all files, none from `node_modules`. Back returned to the other file, in its tab.
-- F12 opened the terminal in about half a second on the Mac and one on Windows, hid it with the shell running on, and showed it again, also from a note. Korean, Ctrl+C, another size of the pane, a second terminal, and links to files worked. A shell that ended badly said so and started again with Enter, and turning the plugin off left no process behind.
-- The terminal took over the dark and the light theme at once, also one that was hidden meanwhile. In the emulation of the mobile app nothing of it is there, neither settings nor shortcuts nor commands.
 - In a file of 400,000 lines, F7 took about 25 ms, the usages 0.07 s and the structure 0.16 s. In a vault of 3,000 code files, all usages of a name that is there 170,000 times took 0.4 s.
 
 The same two ran it under hard cases (`e2e/stress.mjs`), in a vault of 5,000 files, where turning the plugin on took about 0.01 s:
@@ -100,7 +96,7 @@ npm run build   # type check, then the main.js of a release
 
 `e2e/desktop.mjs` runs a build inside the desktop app of Obsidian, on a vault that it makes, and checks what the plugin does through the debugging port of the app, first as a computer and then in the emulation of the mobile app: `node e2e/desktop.mjs <work folder> <folder with the three files> <Obsidian program> <label>`. `e2e/stress.mjs`, with the same arguments, does the same with big files, odd names, many tabs, quick switching, changes from outside, and a vault of 5,000 files, and prints how long things take.
 
-`e2e/code.mjs`, with the same arguments, checks the commands for code and the terminal.
+`e2e/code.mjs`, with the same arguments, checks the commands for code.
 
 `e2e/android.mjs` does it in the Obsidian app for Android, on a device or an emulator that adb reaches (the app's APK is in the releases of `obsidianmd/obsidian-releases`): `node e2e/android.mjs <label> <folder for screenshots> [folder with the three files]`, with `ADB` set to the command that runs adb. It writes its files into the vault AcmeTest, which it makes when no vault is open, and stops if another vault is open.
 
@@ -109,7 +105,7 @@ GitHub Actions checks, builds and attests a release when a tag with the version 
 ## Acknowledgements
 
 - another-notepad-pp began as a fork of [CM Code Editor](https://github.com/gapmiss/cm-code-editor) by gapmiss. Since 0.9.0 it is a project of its own and holds no code of that plugin, but it owes it the idea: a CodeMirror editor for code files in a vault, with dialogs that create and rename them.
-- The terminal is drawn by [xterm.js](https://github.com/xtermjs/xterm.js), the themes come from [react-codemirror](https://github.com/uiwjs/react-codemirror), and the indent guides from [codemirror-indentation-markers](https://github.com/replit/codemirror-indentation-markers), all under the MIT license.
+- The themes come from [react-codemirror](https://github.com/uiwjs/react-codemirror), and the indent guides from [codemirror-indentation-markers](https://github.com/replit/codemirror-indentation-markers), all under the MIT license.
 
 ## License
 

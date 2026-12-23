@@ -1,9 +1,8 @@
-import { Platform, PluginSettingTab } from 'obsidian';
+import { PluginSettingTab } from 'obsidian';
 import type { App, Plugin, SettingDefinition, SettingDefinitionItem } from 'obsidian';
 import { DEFAULT_SETTINGS, FONT_SIZE } from './settings';
 import type { PluginSettings } from './settings';
 import { shortcutsPage } from './shortcuts-settings';
-import { DEFAULT_SHELLS } from './terminal/terminals';
 import { THEME_NAMES } from './themes';
 import { toolbarPage } from './toolbar-settings';
 
@@ -35,9 +34,6 @@ const lines = (key: string, name: string, desc: string, defaultValue: string, pl
 	name, desc, control: { type: 'textarea', key, defaultValue, placeholder, rows },
 });
 
-const shell = (key: KeyOf<string>, system: string, original: string): SettingDefinition =>
-	text(key, `Shell on ${system}`, `The command line that a new terminal starts on ${system}. Empty for ${original}.`, original);
-
 const FILES = group('Files',
 	lines('extensions', 'File extensions', 'Files with these extensions always open here. Separate them with commas. A new file gets the first one, if you choose no other. Turn the plugin off and on after a change.', DEFAULT_SETTINGS.extensions.join(', '), 'ts, py, sh', 3),
 	toggle('openOthers', 'Open every other file here', 'Open in this editor every file that neither Obsidian nor another plugin opens, instead of handing it to another app. Archives, office documents and programs still go to another app. A file that turns out not to be text is not shown: a button hands it to another app. The file explorer shows such files only with "Detect all file extensions" on, in Settings, Files and links.'),
@@ -60,14 +56,6 @@ const LOOK = group('Look',
 	toggle('codeFolding', 'Code folding', 'An arrow beside a block closes it and opens it again.'),
 	toggle('indentGuides', 'Indent guides', 'A thin line down each level of indentation.'),
 	toggle('wordWrap', 'Word wrap', 'A line that is too long goes on below, instead of off the side.'),
-);
-
-const TERMINAL = group('Terminal',
-	shell('shellMac', 'macOS', DEFAULT_SHELLS.mac),
-	shell('shellWindows', 'Windows', DEFAULT_SHELLS.windows),
-	shell('shellLinux', 'Linux', DEFAULT_SHELLS.linux),
-	choice('terminalFolder', 'Folder of a new terminal', 'Where the shell starts.', { vault: 'The vault', file: 'The folder of the open file' }),
-	lines('runCommands', 'Commands that run a file', 'A line for each language: its extensions, a colon, and the command that "Run the file in the terminal" types, with {file} in place of the path.', DEFAULT_SETTINGS.runCommands, 'py: python3 {file}', 9),
 );
 
 export class SettingsPage extends PluginSettingTab {
@@ -119,6 +107,6 @@ export class SettingsPage extends PluginSettingTab {
 				change: (toolbarKeys) => change({ toolbarKeys }),
 			}),
 		);
-		return [FILES, LOOK, typing, ...(Platform.isDesktop ? [TERMINAL] : []), touch];
+		return [FILES, LOOK, typing, touch];
 	}
 }

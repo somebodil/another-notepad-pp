@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { definitionFor, definitionIn, definitionsIn, nextOf, occurrencesOf, placesIn, sharedFolders, structureOf, wordAt } from './symbols.ts';
+import { definitionFor, definitionIn, definitionsIn, nextOf, occurrencesOf, sharedFolders, structureOf, wordAt } from './symbols.ts';
 
 test('a word is found at the cursor, at its end too, in any script', () => {
 	assert.deepEqual(wordAt('let count = 1', 6), { from: 4, to: 9 });
@@ -90,16 +90,6 @@ test('a long line takes no time', () => {
 	const start = performance.now();
 	definitionsIn(`${'a '.repeat(190)}(\n`.repeat(2000) + 'x'.repeat(5_000_000));
 	assert.ok(performance.now() - start < 2000);
-});
-
-test('places that programs print', () => {
-	const of = (printed: string) => placesIn(printed).map(({ path, line, column }) => [path, line, column]);
-	assert.deepEqual(of('src/a.ts:12:5 - error'), [['src/a.ts', 12, 5]]);
-	assert.deepEqual(of('  File "/x/my file.py", line 3, in go'), [['/x/my file.py', 3, 1]]);
-	assert.deepEqual(of('main.ts(12,5): error'), [['main.ts', 12, 5]]);
-	assert.deepEqual(of('C:\\w\\a.cs:7'), [['C:\\w\\a.cs', 7, 1]]);
-	assert.deepEqual(of('./한글.py:2'), [['./한글.py', 2, 1]]);
-	assert.deepEqual(of('no place here'), []);
 });
 
 test('files near come first', () => {

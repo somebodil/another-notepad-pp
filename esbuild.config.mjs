@@ -1,4 +1,3 @@
-import { builtinModules } from "node:module";
 import esbuild from "esbuild";
 
 // `node esbuild.config.mjs production` builds once. Without the argument it rebuilds on every change.
@@ -22,10 +21,7 @@ const context = await esbuild.context({
   bundle: true,
   format: "cjs",
   target: "es2020",
-  // The modules of Node.js: only for the terminal, on a computer, and only when one is opened
-  external: [...lent, ...builtinModules, ...builtinModules.map((name) => `node:${name}`)],
-  // So that the import() of a module of Node.js becomes a require(), which is what Obsidian gives a plugin
-  supported: { "dynamic-import": false },
+  external: lent,
   minify: production,
   sourcemap: production ? false : "inline",
   logLevel: "info",

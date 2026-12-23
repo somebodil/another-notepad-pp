@@ -24,14 +24,6 @@ export interface PluginSettings {
 	shortcuts: Shortcuts;
 	mobileToolbar: boolean;
 	toolbarKeys: ToolbarItem[];
-
-	// The terminal. One shell of each system, as the settings may be synced
-	// from one to another; empty for the shell that the system has.
-	shellMac: string;
-	shellWindows: string;
-	shellLinux: string;
-	terminalFolder: 'vault' | 'file';
-	runCommands: string;
 }
 
 export const DEFAULT_SETTINGS: PluginSettings = {
@@ -52,22 +44,6 @@ export const DEFAULT_SETTINGS: PluginSettings = {
 	shortcuts: {},
 	mobileToolbar: true,
 	toolbarKeys: DEFAULT_TOOLBAR,
-
-	shellMac: '',
-	shellWindows: '',
-	shellLinux: '',
-	terminalFolder: 'vault',
-	runCommands: [
-		'py: python3 {file}',
-		'js, mjs, cjs, ts, mts: node {file}',
-		'sh, bash: bash {file}',
-		'ps1: powershell -ExecutionPolicy Bypass -File {file}',
-		'go: go run {file}',
-		'rb: ruby {file}',
-		'php: php {file}',
-		'lua: lua {file}',
-		'java: java {file}',
-	].join('\n'),
 };
 
 /** The settings out of the settings file, which may be missing or come from an older version. */

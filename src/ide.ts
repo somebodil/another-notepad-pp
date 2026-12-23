@@ -1,6 +1,6 @@
 // The commands of the editor for code as a whole: from symbol to symbol, and
-// those that reach beyond one editor, to other files and to the terminal,
-// which they ask of the plugin (Ide). Nothing here knows Obsidian, so the
+// those that reach beyond one editor, to other files, which they ask of the
+// plugin (Ide). Nothing here knows Obsidian, so the
 // tests run with Node.js alone.
 import { EditorSelection, Facet } from '@codemirror/state';
 import type { EditorState } from '@codemirror/state';
@@ -14,8 +14,6 @@ export interface Ide {
 	showStructure(view: EditorView): boolean;
 	goBack(): boolean;
 	goForward(): boolean;
-	toggleTerminal(): boolean;
-	runFile(): boolean;
 }
 
 /** The plugin that an editor belongs to. */

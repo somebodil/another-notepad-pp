@@ -1,4 +1,4 @@
-// The commands for code and the terminal, inside the desktop app of Obsidian on a vault made for the test.
+// The commands for code, inside the desktop app of Obsidian on a vault made for the test.
 // usage: node e2e/code.mjs <work dir> <folder with main.js, manifest.json, styles.css> <Obsidian program> <label> [cdp port]
 import { join } from "node:path";
 import { ID, openObsidian, ready, sleep, tap, testVault } from "./obsidian.mjs";
@@ -6,7 +6,7 @@ import { ID, openObsidian, ready, sleep, tap, testVault } from "./obsidian.mjs";
 const [work, pluginDir, obsidian, label, port] = process.argv.slice(2);
 const t = testVault(work, label);
 const { write, bytesOf, check, log, failures } = t;
-const WINDOWS = process.platform === "win32", MAC = process.platform === "darwin";
+const MAC = process.platform === "darwin";
 const MOD = MAC ? "Meta" : "Ctrl";
 
 write("app/main.py", "from tools import load_rows\n\nLIMIT = 3\n\ndef total(rows):\n    return sum(rows)\n\nclass Shop:\n    def open(self):\n        rows = load_rows('한글')\n        return total(rows) + LIMIT\n\nprint('ran', LIMIT)\n");
@@ -27,42 +27,20 @@ const press = async (page, key, mods = []) => {
   await page.send("Input.dispatchKeyEvent", { type: "keyUp", ...event });
   await sleep(200);
 };
-const TERMINALS = `app.workspace.getLeavesOfType("${ID}-terminal")`;
 const STATE = `(() => {
-  const view = app.plugins.plugins["${ID}"]?.main.get()?.view, e = view?.editor;
+  const view = app.workspace.getMostRecentLeaf(app.workspace.rootSplit)?.view, e = view?.editor;
   const sel = e?.state?.selection;
   const line = sel && e.state.doc.lineAt(sel.main.head);
   return {
     file: view?.file?.path ?? null, line: line?.number ?? null, column: line ? sel.main.head - line.from : null,
     cursors: sel?.ranges.length ?? 0, focus: !!e?.hasFocus,
     hits: [...document.querySelectorAll(".prompt .anpp-place")].map((h) => h.textContent), title: document.querySelector(".prompt input")?.placeholder ?? null,
-    terminals: ${TERMINALS}.length, inTerminal: !!document.activeElement?.closest(".anpp-terminal"),
     status: [...document.querySelectorAll(".status-bar-item")].map((s) => s.textContent).filter(Boolean),
   };
 })()`;
-// What the last terminal shows, without the empty lines and the spaces that Windows fills a line with
-const SCREEN = `(() => {
-  const terminal = ${TERMINALS}.at(-1)?.view?.session?.terminal;
-  if (!terminal) return null;
-  const buffer = terminal.buffer.active, lines = [];
-  for (let y = 0; y < buffer.length; y++) lines.push(buffer.getLine(y).translateToString(true).trimEnd());
-  return { text: lines.filter(Boolean).join("\\n"), columns: terminal.cols, rows: terminal.rows, font: terminal.options.fontSize, background: terminal.options.theme.background };
-})()`;
-
 let page;
 const state = () => page.eval(STATE);
-const screen = () => page.eval(SCREEN);
 const type = (text) => page.send("Input.insertText", { text });
-const enter = async (line) => { await type(line); await press(page, "Enter"); };
-const shows = async (what, times = 100) => {
-  let last;
-  for (let i = 0; i < times; i++) {
-    last = await screen();
-    if (last && what.test(last.text)) return last;
-    await sleep(100);
-  }
-  return { missing: String(what), ...last };
-};
 const put = (line, column) => page.eval(`(() => { app.workspace.getMostRecentLeaf(app.workspace.rootSplit).view.goTo(${line - 1}, ${column}); return true; })()`);
 
 const symbols = async () => {
@@ -156,151 +134,6 @@ const symbols = async () => {
   check("the words of a file are suggested in code, and not in plain text", words.code > 0 && words.plain === 0, words);
 };
 
-const terminal = async () => {
-  await tap(page, "app/main.py");
-  await put(1, 0);
-  const before = Date.now();
-  await press(page, "F12");
-  const first = await shows(WINDOWS ? /PS .*>/ : /[$%#]/, 200);
-  const opened = await state();
-  const place = await page.eval(`(() => { const r = ${TERMINALS}[0].view.containerEl.getBoundingClientRect(), all = app.workspace.rootSplit.containerEl.getBoundingClientRect(); return { below: r.top > all.top + all.height / 3, part: r.height / all.height }; })()`);
-  log("terminal ready after", Date.now() - before, "ms");
-  check("F12 opens a terminal below, a third of the height, with the focus", opened.terminals === 1 && opened.inTerminal && place.below && place.part > 0.2 && place.part < 0.5 && !first.missing, { opened, place, first });
-  await enter("echo 'a한글b' $(1+1)".replace("$(1+1)", WINDOWS ? "$(1+1)" : "$((1+1))"));
-  const echoed = await shows(WINDOWS ? /\na한글b\n2/ : /\na한글b 2/);
-  check("what is typed runs, Korean too", !echoed.missing, echoed);
-  await enter(WINDOWS ? "cls; $Host.UI.RawUI.WindowSize.Width; (Get-Location).Path" : "stty size; pwd");
-  const size = await shows(WINDOWS ? new RegExp(`(^|\n)${echoed.columns}\n.*vault`) : new RegExp(`\n${echoed.rows} ${echoed.columns}\n.*vault`));
-  check("the shell knows the size of its terminal, and starts in the vault", !size.missing, size);
-  await enter(WINDOWS ? "ping -n 60 127.0.0.1" : "sleep 60; echo not-stopped");
-  await sleep(1500);
-  await press(page, "c", ["Ctrl"]);
-  await sleep(500);
-  await enter("echo st'opp'ed");
-  const stopped = await shows(/\nstopped/);
-  check("Ctrl+C stops what runs", !stopped.missing && !/\nnot-stopped/.test(stopped.text), stopped);
-  await press(page, "p", ["Ctrl"]);
-  const palette = await state();
-  check("Ctrl+P goes to the shell, not to Obsidian", palette.title === null && palette.inTerminal, palette);
-  await press(page, "c", ["Ctrl"]);
-
-  await press(page, "F12");
-  const hidden = await state();
-  check("F12 in the terminal hides it, back in the editor", hidden.terminals === 0 && hidden.focus && hidden.file === "app/main.py", hidden);
-  await press(page, "F12");
-  await sleep(300);
-  const again = await shows(/\nstopped/);
-  const shown = await state();
-  check("F12 shows the same shell again, with what it had", shown.terminals === 1 && shown.inTerminal && !again.missing, { shown, again });
-
-  // Another size of the pane
-  await page.eval(`(async () => { ${TERMINALS}[0].parent.setDimension(60); app.workspace.onLayoutChange?.(); window.dispatchEvent(new Event("resize")); await new Promise((r) => setTimeout(r, 500)); return true; })()`);
-  await enter(WINDOWS ? "cls; $Host.UI.RawUI.WindowSize.Height" : "clear; stty size");
-  await sleep(800);
-  const taller = await screen();
-  check("a higher pane has more rows, and the shell knows", taller.rows > size.rows && new RegExp(`(^|\n)${taller.rows}\\b`).test(taller.text), taller);
-
-  // A place that a program prints is a link
-  await enter(WINDOWS ? "cls; echo 'app/tools.py:3:5 한글 app/main.py:8'" : "clear; echo 'app/tools.py:3:5 한글 app/main.py:8'");
-  await sleep(800);
-  const links = await page.eval(`(() => {
-    const session = ${TERMINALS}[0].view.session, buffer = session.terminal.buffer.active;
-    let row = 0;
-    for (let y = 0; y < buffer.length; y++) if (buffer.getLine(y).translateToString(true).startsWith("app/tools.py:3:5")) row = y + 1;
-    const links = session.linksOn(row);
-    window.__link = links[1];
-    return links.map((l) => [l.text, l.range.start.x, l.range.end.x]);
-  })()`);
-  check("places of files are links, also after Korean", JSON.stringify(links) === JSON.stringify([["app/tools.py:3:5", 1, 16], ["app/main.py:8", 23, 35]]), links);
-  await page.eval(`(() => { window.__link.activate(); return true; })()`);
-  await sleep(500);
-  const linked = await state();
-  check("a link opens the file above at its line", linked.file === "app/main.py" && linked.line === 8 && linked.focus, linked);
-
-  // Runs the file, saved before
-  await tap(page, "app/use.js");
-  await page.eval(`(() => { const e = app.workspace.getMostRecentLeaf().view.editor; e.dispatch({ changes: { from: 10, to: 11, insert: "42" } }); e.focus(); return true; })()`);
-  await press(page, "F10", ["Shift"]);
-  const ran = await shows(/\njs ran 42/, 150);
-  check("Shift+F10 saves the file and runs it in the terminal", !ran.missing && bytesOf("app/use.js").toString().includes("a = 42"), ran);
-  await tap(page, "plain.txt");
-  await press(page, "F10", ["Shift"]);
-  await sleep(300);
-  const notice = await page.eval(`[...document.querySelectorAll(".notice")].map((n) => n.textContent).pop() ?? null`);
-  check("a file that no command runs says so", notice?.includes("No command runs a .txt file"), notice);
-
-  await page.eval(`(async () => { await app.commands.executeCommandById("${ID}:new-terminal"); return true; })()`);
-  await sleep(1500);
-  const two = await state();
-  check("a new terminal opens in a tab beside the first", two.terminals === 2 && await page.eval(`${TERMINALS}[0].parent === ${TERMINALS}[1].parent`), two);
-  await shows(WINDOWS ? /PS .*>/ : /[$%#]/, 200);
-  await press(page, "F12");
-  const none = await state();
-  await press(page, "F12");
-  await sleep(500);
-  const both = await state();
-  check("F12 hides both and shows both", none.terminals === 0 && both.terminals === 2 && both.inTerminal, { none, both });
-  await enter("exit");
-  for (let i = 0; i < 50 && (await state()).terminals !== 1; i++) await sleep(100);
-  check("a shell that ends takes its tab along", (await state()).terminals === 1, await state());
-  await page.eval(`(() => { app.workspace.setActiveLeaf(${TERMINALS}[0], { focus: true }); return true; })()`);
-  await enter("exit 7");
-  const failed = await shows(/ended with code 7/);
-  check("one that ends badly stays, and says so", !failed.missing, failed);
-  await tap(page, "app/use.js");
-  await press(page, "F10", ["Shift"]);
-  // A new console of Windows clears the screen first
-  const rerun = await shows(WINDOWS ? /^(?![^]*code 7)[^]*\njs ran 42/ : /code 7[^]*\njs ran 42/, 200);
-  check("a file run in a terminal whose shell has ended starts it again", !rerun.missing, rerun);
-  await enter("exit 7");
-  await shows(WINDOWS ? /code 7/ : /code 7[^]*code 7/);
-  await press(page, "Enter");
-  await enter("echo ba'ck'");
-  const restarted = await shows(/\nback/, 200);
-  check("Enter starts it again", !restarted.missing, restarted);
-
-  // Settings
-  await page.eval(`(async () => { const p = app.plugins.plugins["${ID}"]; await p.changeSettings({ fontSize: 20, shortcuts: { terminal: ["F9"] } }); return true; })()`);
-  const larger = await screen();
-  await press(page, "F12");
-  const still = await state();
-  await page.send("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "F9", code: "F9", windowsVirtualKeyCode: 120 });
-  await sleep(300);
-  const moved = await state();
-  check("the font follows the settings, and another key for the terminal takes over at once", larger.font === 20 && still.terminals === 1 && moved.terminals === 0, { larger, still, moved });
-  await page.eval(`(async () => { const p = app.plugins.plugins["${ID}"]; await p.changeSettings({ fontSize: 14, shortcuts: {} }); return true; })()`);
-  await tap(page, "note.md");
-  await press(page, "F12");
-  await sleep(300);
-  const fromNote = await state();
-  check("F12 works from a note, too", fromNote.terminals === 1 && fromNote.inTerminal, fromNote);
-  check("the terminal has the colors of the theme, also when they were set while it was hidden", (await screen()).background === (await page.eval(`getComputedStyle(document.body).backgroundColor`)), await screen());
-  // Another theme, while the terminal is open: colours and text of each kind, to be looked at
-  await enter(WINDOWS ? "cls; 1..7 | % { \"$([char]27)[3${_}mcolour $_$([char]27)[0m  $([char]27)[9${_}mbright $_$([char]27)[0m  $([char]27)[4${_}m back $([char]27)[0m\" }" : "clear; for i in 1 2 3 4 5 6 7; do printf '\\033[3%dmcolour %d\\033[0m  \\033[9%dmbright %d\\033[0m  \\033[4%dm back \\033[0m\\n' $i $i $i $i $i; done; ls -l");
-  await sleep(1500);
-  for (const theme of ["obsidian", "moonstone"]) {
-    const look = await page.eval(`(async () => { app.changeTheme("${theme}"); await new Promise((r) => setTimeout(r, 600)); return { dark: document.body.classList.contains("theme-dark"), page: getComputedStyle(document.body).backgroundColor, text: getComputedStyle(document.body).color }; })()`);
-    const colors = await page.eval(`(() => { const t = ${TERMINALS}[0].view.session.terminal.options.theme; return { page: t.background, text: t.foreground }; })()`);
-    check(`the open terminal takes over the ${look.dark ? "dark" : "light"} theme at once`, look.dark === (theme === "obsidian") && colors.page === look.page && colors.text === look.text, { look, colors });
-    await page.screenshot(join(work, `terminal-${look.dark ? "dark" : "light"}.png`));
-  }
-
-  await page.eval(`(() => { ${TERMINALS}[0].view.session.focus(); return true; })()`);
-  await press(page, "F12");
-  const other = await page.eval(`(async () => { app.changeTheme("obsidian"); await new Promise((r) => setTimeout(r, 600)); return getComputedStyle(document.body).backgroundColor; })()`);
-  await press(page, "F12");
-  await sleep(300);
-  const recoloured = await screen();
-  check("a theme changed while the terminal was hidden is there when it shows again", recoloured.background === other, { other, recoloured });
-
-  // Closed by its tab, and with the plugin, the shells end
-  const pids = await page.eval(`app.plugins.plugins["${ID}"].terminals.sessions.map((s) => s.shell.process.pid)`);
-  await page.eval(`(async () => { await app.plugins.disablePlugin("${ID}"); return true; })()`);
-  await sleep(2500);
-  const alive = pids.filter((pid) => { try { process.kill(pid, 0); return true; } catch { return false; } });
-  check("turned off, the plugin leaves no shell behind", pids.length === 1 && alive.length === 0, { pids, alive });
-};
-
 try {
   page = await app.connect();
   await app.minimize(page, true);
@@ -308,7 +141,6 @@ try {
   const on = await ready(page);
   check("the plugin runs", on.plugins.includes(ID), on);
   await symbols();
-  await terminal();
   const errors = await page.eval(`window.__errors`);
   check("no error on the page", errors.length === 0, errors);
 } catch (error) {

@@ -8,7 +8,6 @@ import type { Text } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
 import { symbolAt } from './ide';
 import type { Symbol } from './ide';
-import type { MainLeaf } from './main-leaf';
 import { Places } from './places';
 import type { Place } from './places';
 import { definitionFor, definitionsIn, occurrencesOf, sharedFolders, structureOf } from './symbols';
@@ -73,12 +72,10 @@ class PlacesModal extends SuggestModal<Hit> {
 
 export class Navigator {
 	private readonly app: App;
-	private readonly main: MainLeaf;
 	private readonly places = new Places();
 
-	constructor(app: App, main: MainLeaf) {
+	constructor(app: App) {
 		this.app = app;
-		this.main = main;
 	}
 
 	renamed(file: { path: string }, from: string): void {
@@ -185,12 +182,10 @@ export class Navigator {
 			const { type, state } = leaf.getViewState();
 			return type === VIEW_TYPE && state?.file === path;
 		};
-		const recent = this.main.get();
+		const recent = this.recent();
 		let leaf = recent && holds(recent) ? recent : workspace.getLeavesOfType(VIEW_TYPE).find(holds);
 		if (leaf) await workspace.revealLeaf(leaf);
 		else {
-			// Beside the code, not in the terminal that may have asked.
-			if (recent && workspace.getMostRecentLeaf() !== recent) workspace.setActiveLeaf(recent, { focus: false });
 			leaf = workspace.getLeaf('tab');
 			await leaf.openFile(file);
 		}
@@ -198,8 +193,14 @@ export class Navigator {
 		if (leaf.view instanceof CodeView) leaf.view.goTo(line, column);
 	}
 
+	/** The tab that one works in, also while a sidebar has the focus. */
+	private recent(): WorkspaceLeaf | null {
+		const { workspace } = this.app;
+		return workspace.getMostRecentLeaf(workspace.rootSplit);
+	}
+
 	private here(): Place | null {
-		const view = this.main.get()?.view;
+		const view = this.recent()?.view;
 		return view instanceof CodeView ? view.place() : null;
 	}
 
