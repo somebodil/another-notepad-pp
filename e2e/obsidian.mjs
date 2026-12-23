@@ -42,7 +42,6 @@ export function openObsidian(t, { work, pluginDir, obsidian, port }) {
   const child = spawn(obsidian, [`--user-data-dir=${profile}`, `--remote-debugging-port=${port}`, "--remote-allow-origins=*", "--disable-renderer-backgrounding", "--disable-background-timer-throttling", "--disable-backgrounding-occluded-windows", "--no-first-run"], { stdio: "ignore", detached: true });
   return {
     port,
-    pid: child.pid,
     connect: () => connect(port),
     // Keeps the window of the test out of the way: minimized, or with `drawn` clear as glass
     // (a minimized window is not drawn: the drawer of the mobile app does not open in it, and no screenshot comes)
@@ -51,7 +50,7 @@ export function openObsidian(t, { work, pluginDir, obsidian, port }) {
         while (!require("electron").remote) await new Promise((r) => setTimeout(r, 20));
         const win = require("electron").remote.getCurrentWindow();
         ${drawn ? "win.setOpacity(0); win.setIgnoreMouseEvents(true); win.showInactive();" : "win.minimize();"}
-        return { minimized: win.isMinimized(), opacity: win.getOpacity() };
+        return true;
       })()`),
     stop() {
       try {
@@ -147,6 +146,21 @@ export const ready = (page) =>
     window.addEventListener("unhandledrejection", (e) => window.__errors.push(String(e.reason)));
     return { plugins: Object.keys(app.plugins.plugins), mobile: app.isMobile === true || document.body.classList.contains("is-mobile") };
   })()`);
+
+// Presses a key as a keyboard does: through the debugging port, so that it passes Obsidian's own handling of keys first
+export const MOD = process.platform === "darwin" ? "Meta" : "Ctrl";
+const CODES = { Enter: 13, Escape: 27, ArrowLeft: 37, ArrowRight: 39, F3: 114, F6: 117, F7: 118, F12: 123 };
+export const press = async (page, key, mods = []) => {
+  const letter = key.length === 1;
+  const modifiers = mods.reduce((sum, mod) => sum | { Alt: 1, Ctrl: 2, Meta: 4, Shift: 8 }[mod], 0);
+  const event = { key, code: letter ? `Key${key.toUpperCase()}` : key, windowsVirtualKeyCode: CODES[key] ?? key.toUpperCase().charCodeAt(0), modifiers };
+  const text = key === "Enter" ? "\r" : "";
+  // With its character: on a Mac a key that the page leaves goes on to the menus, where a key without one
+  // would be taken for the empty shortcut of About Obsidian
+  await page.send("Input.dispatchKeyEvent", { type: text ? "keyDown" : "rawKeyDown", ...event, text, unmodifiedText: letter ? key : text });
+  await page.send("Input.dispatchKeyEvent", { type: "keyUp", ...event });
+  await sleep(200);
+};
 
 // Drags something by a finger: held for a moment, as Obsidian wants it, then to another point and a rest there
 export const drag = async (page, from, to) => {

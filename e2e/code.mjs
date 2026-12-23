@@ -1,32 +1,18 @@
 // The commands for code, inside the desktop app of Obsidian on a vault made for the test.
 // usage: node e2e/code.mjs <work dir> <folder with main.js, manifest.json, styles.css> <Obsidian program> <label> [cdp port]
-import { join } from "node:path";
-import { ID, openObsidian, ready, sleep, tap, testVault } from "./obsidian.mjs";
+import { ID, MOD, openObsidian, press, ready, sleep, tap, testVault } from "./obsidian.mjs";
 
 const [work, pluginDir, obsidian, label, port] = process.argv.slice(2);
 const t = testVault(work, label);
-const { write, bytesOf, check, log, failures } = t;
-const MAC = process.platform === "darwin";
-const MOD = MAC ? "Meta" : "Ctrl";
+const { write, check, log, failures } = t;
 
 write("app/main.py", "from tools import load_rows\n\nLIMIT = 3\n\ndef total(rows):\n    return sum(rows)\n\nclass Shop:\n    def open(self):\n        rows = load_rows('한글')\n        return total(rows) + LIMIT\n\nprint('ran', LIMIT)\n");
 write("app/tools.py", "def load_rows(name):\n    print(name)\n    return [1, 2]\n");
 write("far/tools.py", "def load_rows(name):\n    return []\n\ndef lonely():\n    pass\n");
-write("app/use.js", "const a = 1;\nconsole.log('js ran', a);\n");
 write("app/node_modules/x/tools.py", "def load_rows():\n    pass\n");
-write("note.md", "# Note\n");
 write("plain.txt", "words words\n");
 const app = openObsidian(t, { work, pluginDir, obsidian, port: Number(port ?? 9355) });
 
-const CODES = { F6: 117, F7: 118, F10: 121, F12: 123, Enter: 13, ArrowLeft: 37, ArrowRight: 39, Escape: 27, b: 66, c: 67, p: 80 };
-const press = async (page, key, mods = []) => {
-  const modifiers = mods.reduce((sum, mod) => sum | { Alt: 1, Ctrl: 2, Meta: 4, Shift: 8 }[mod], 0);
-  const event = { key, code: key.length === 1 ? `Key${key.toUpperCase()}` : key, windowsVirtualKeyCode: CODES[key], modifiers };
-  const text = key === "Enter" ? "\r" : "";
-  await page.send("Input.dispatchKeyEvent", { type: text ? "keyDown" : "rawKeyDown", ...event, text, unmodifiedText: key.length === 1 ? key : text });
-  await page.send("Input.dispatchKeyEvent", { type: "keyUp", ...event });
-  await sleep(200);
-};
 const STATE = `(() => {
   const view = app.workspace.getMostRecentLeaf(app.workspace.rootSplit)?.view, e = view?.editor;
   const sel = e?.state?.selection;
@@ -116,7 +102,7 @@ const symbols = async () => {
 
   // Ctrl or Cmd and a click
   const at = await page.eval(`(() => { const e = app.workspace.getMostRecentLeaf().view.editor; const c = e.coordsAtPos(e.state.doc.line(11).from + 17); return { x: c.left + 3, y: (c.top + c.bottom) / 2 }; })()`);
-  const mouse = (kind) => page.send("Input.dispatchMouseEvent", { type: kind, ...at, button: "left", clickCount: 1, modifiers: MAC ? 4 : 2 });
+  const mouse = (kind) => page.send("Input.dispatchMouseEvent", { type: kind, ...at, button: "left", clickCount: 1, modifiers: MOD === "Meta" ? 4 : 2 });
   await mouse("mousePressed");
   await mouse("mouseReleased");
   await sleep(400);
@@ -132,6 +118,10 @@ const symbols = async () => {
     return { code, plain };
   })()`);
   check("the words of a file are suggested in code, and not in plain text", words.code > 0 && words.plain === 0, words);
+  await page.eval(`(async () => { await app.workspace.getLeaf("tab").openFile(app.vault.getAbstractFileByPath("app/main.py"), { active: true, eState: { line: 8, column: 8 } }); return true; })()`);
+  await sleep(300);
+  const named = await state();
+  check("whoever opens a file can name the line and the column", named.file === "app/main.py" && named.line === 9 && named.column === 8 && named.focus, named);
 };
 
 try {

@@ -104,7 +104,7 @@ export function keyOf(press: KeyPress, apple: boolean): string | null {
 	if (ALONE.has(press.key)) return null;
 	const typesText = press.key.length === 1;
 	if (typesText && !press.ctrlKey && !press.metaKey && !press.altKey) return null;
-	const base = (typesText ? BASE[press.keyCode] : undefined) ?? (press.key.length === 1 ? press.key.toLowerCase() : press.key);
+	const base = typesText ? BASE[press.keyCode] ?? press.key.toLowerCase() : press.key;
 	const modifiers = [
 		(apple ? press.metaKey : press.ctrlKey) && 'Mod',
 		apple && press.ctrlKey && 'Ctrl',

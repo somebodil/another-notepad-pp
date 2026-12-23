@@ -158,7 +158,7 @@ export class Navigator {
 	}
 
 	/** Goes to a place, and remembers the one it leaves. */
-	async jump(place: Place): Promise<void> {
+	private async jump(place: Place): Promise<void> {
 		const here = this.here();
 		if (here) this.places.leave(here);
 		await this.open(place);

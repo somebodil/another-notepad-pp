@@ -1,7 +1,7 @@
 // Runs the plugin inside a real Obsidian (desktop, then its mobile emulation) on a vault made for the test.
 // usage: node e2e/desktop.mjs <work dir> <folder with main.js, manifest.json, styles.css> <Obsidian program> <label> [cdp port]
 import { join } from "node:path";
-import { ID, VIEW, drag, openObsidian, ready, sleep, tap, testVault } from "./obsidian.mjs";
+import { ID, MOD, VIEW, drag, openObsidian, press, ready, sleep, tap, testVault } from "./obsidian.mjs";
 
 const [work, pluginDir, obsidian, label, port] = process.argv.slice(2);
 const t = testVault(work, label);
@@ -96,10 +96,8 @@ const scenario = async (page, where) => {
   check(`${where}: neither file that is not text was written`, bytesOf("blob.dat").equals(before.blob) && bytesOf("old.csv").equals(before.euc), { blob: [...bytesOf("blob.dat")], euc: [...bytesOf("old.csv")] });
 };
 
-// The keys of the toolbar, chosen in the settings as a person does: the page of the keys, its rows, and the
-// dialog that adds one. The keys are the original ones again at the end.
-const toolbarSettings = async (page, where, touch) => {
-  await page.eval(`(() => {
+// What the pages of the settings are read with
+const IN_SETTINGS = `
     const until = async (what, of) => {
       for (let i = 0; i < 200; i++) {
         const got = of();
@@ -109,9 +107,16 @@ const toolbarSettings = async (page, where, touch) => {
       throw new Error("no " + what);
     };
     const all = (css, el = document) => [...el.querySelectorAll(css)];
-    const modal = () => all(".modal-container").pop();
     const page = () => all(".setting-page-content").pop();
-    const name = (row) => row.querySelector(".setting-item-name").textContent;
+    const name = (row) => row.querySelector(".setting-item-name")?.textContent;
+`;
+
+// The keys of the toolbar, chosen in the settings as a person does: the page of the keys, its rows, and the
+// dialog that adds one. The keys are the original ones again at the end.
+const toolbarSettings = async (page, where, touch) => {
+  await page.eval(`(() => {
+    ${IN_SETTINGS}
+    const modal = () => all(".modal-container").pop();
     window.__s = {
       until, all, modal,
       keys: () => app.plugins.plugins["${ID}"].settings.toolbarKeys.map((k) => k.action ?? k.text),
@@ -186,20 +191,6 @@ const toolbarSettings = async (page, where, touch) => {
   check(`${where}: the original keys come back, and the button for it goes`, restored.gone && JSON.stringify(restored.keys) === JSON.stringify(opened.keys), restored);
 };
 
-// Keys pressed as a keyboard does (through the debugging port, so that they pass Obsidian's own handling of
-// keys first): the shortcuts of the editor, of its find and replace bar, and changed in the settings
-const MOD = process.platform === "darwin" ? "Meta" : "Ctrl";
-const KEYS = { f: 70, r: 82, g: 71, d: 68, p: 80, h: 72, e: 69, z: 90, Escape: 27, ArrowRight: 39, F3: 114 };
-const press = async (page, key, mods = []) => {
-  const modifiers = mods.reduce((sum, mod) => sum | { Alt: 1, Ctrl: 2, Meta: 4, Shift: 8 }[mod], 0);
-  const code = key.length === 1 ? `Key${key.toUpperCase()}` : key;
-  // With its character: on a Mac a key that the page leaves goes on to the menus, where a key without one
-  // would be taken for the empty shortcut of About Obsidian
-  const event = { key, code, windowsVirtualKeyCode: KEYS[key], unmodifiedText: key.length === 1 ? key : "", modifiers };
-  await page.send("Input.dispatchKeyEvent", { type: "rawKeyDown", ...event });
-  await page.send("Input.dispatchKeyEvent", { type: "keyUp", ...event });
-  await sleep(150);
-};
 const FOCUS = `(() => {
   const view = app.workspace.getMostRecentLeaf().view, e = view.editor, active = document.activeElement;
   return {
@@ -211,6 +202,7 @@ const FOCUS = `(() => {
   };
 })()`;
 
+// The shortcuts of the editor, of its find and replace bar, and changed in the settings
 const keys = async (page, where) => {
   // A minimized window takes no keys: drawn, clear as glass
   await app.minimize(page, true);
@@ -417,17 +409,7 @@ const editing = async (page, where) => {
 const sameShortcuts = (a, b) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
 const shortcutSettings = async (page, where) => {
   await page.eval(`(() => {
-    const until = async (what, of) => {
-      for (let i = 0; i < 200; i++) {
-        const got = of();
-        if (got) return got;
-        await new Promise((r) => setTimeout(r, 25));
-      }
-      throw new Error("no " + what);
-    };
-    const all = (css, el = document) => [...el.querySelectorAll(css)];
-    const page = () => all(".setting-page-content").pop();
-    const name = (row) => row.querySelector(".setting-item-name")?.textContent;
+    ${IN_SETTINGS}
     const row = (of) => all(".setting-item", page()).find((r) => name(r) === of);
     window.__k = {
       until, all, row,

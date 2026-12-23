@@ -113,8 +113,7 @@ const scenario = async (page, where) => {
   check(`${where}: 30 MB of random bytes are not shown`, hugeOpen.notText && hugeOpen.doc === 0, hugeOpen);
   const lateBadOpen = await page.eval(`(async () => { await __t.open("late-bad.txt"); return __t.state(); })()`);
   check(`${where}: a byte that is not UTF-8 after 1 MB of text makes the file not text`, lateBadOpen.notText, lateBadOpen);
-  const memory = await page.eval(`(async () => { await __t.closeAll(); return true; })()`);
-  void memory;
+  await page.eval(`(async () => { await __t.closeAll(); return true; })()`);
 
   // Files only opened and closed keep their bytes
   const untouched = ["crlf.bat", "cr.txt", "mixed.txt", "bom.csv", "late-nul.txt", "unicode.txt"];

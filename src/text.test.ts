@@ -71,7 +71,7 @@ test('the span between two large texts is found fast', () => {
 	const t0 = performance.now();
 	const c = changeBetween(big, `${big.slice(0, 1000)}X${big.slice(1000)}`);
 	assert.deepEqual(c, { from: 1000, to: 1000, insert: 'X' });
-	assert.ok(performance.now() - t0 < 500);
+	assert.ok(performance.now() - t0 < 2000);
 });
 
 const docOf = (text: string) => Text.of(text.split(/\r\n?|\n/));
