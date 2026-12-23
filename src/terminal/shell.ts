@@ -181,6 +181,9 @@ export class Shell {
 		if (!child) return;
 		child.stdin.end();
 		if (this.system === 'windows' || child.pid === undefined) return;
+		// The `script` of Linux ends its shell in a way that leaves what runs in
+		// its background, so all that has this terminal is hung up, too.
+		if (this.system === 'linux' && this.device) this.programs.execFile('pkill', ['-HUP', '-t', this.device.replace('/dev/', '')], () => {});
 		try {
 			process.kill(-child.pid, 'SIGHUP');
 		} catch {
