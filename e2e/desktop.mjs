@@ -284,7 +284,7 @@ const files = async (page, where) => {
         // A menu that keeps what is added to it, and takes whatever else the app asks of one
         const items = {};
         const any = (own) => new Proxy({}, { get: (_, key, self) => own[key] ?? (() => self) });
-        const menu = any({ addItem(fill) {
+        const menu = any({ items: [], addItem(fill) {
           let title;
           const row = any({ setTitle: (text) => { title = text; return row; }, onClick: (run) => { items[title] = run; return row; } });
           fill(row);
@@ -548,6 +548,18 @@ try {
   check("desktop: with the setting off, a file of an unknown extension goes to another app", off.handed.includes("data.weird"), off);
   const offPy = await tap(page, "code/a.py");
   check("desktop: with the setting off, the extensions of the list still open here", offPy.type === VIEW && offPy.handed.length === 0, offPy);
+  const capitals = await page.eval(`(async () => {
+    const plugin = app.plugins.plugins["${ID}"], { extensions } = plugin.settings;
+    await plugin.changeSettings({ extensions: [...extensions, "WEIRD"] });
+    await app.plugins.disablePlugin("${ID}");
+    await app.plugins.enablePlugin("${ID}");
+    const type = app.viewRegistry.getTypeByExtension("weird") ?? null;
+    await app.plugins.plugins["${ID}"].changeSettings({ extensions });
+    await app.plugins.disablePlugin("${ID}");
+    await app.plugins.enablePlugin("${ID}");
+    return type;
+  })()`);
+  check("desktop: an extension set in capitals is the same one", capitals === VIEW, capitals);
   await page.eval(`(async () => { await app.plugins.plugins["${ID}"].changeSettings({ openOthers: true }); return true; })()`);
 
   // A plugin that registers an extension later gets it

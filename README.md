@@ -46,7 +46,7 @@ Turn off other plugins that open code files, or they and this one want the same 
 
 ## State
 
-0.10.0 was checked inside Obsidian 1.15.1, in the desktop app and in its emulation of the mobile app, on a Mac. On Windows 11 the last version checked was 0.8.2, and in the app for Android, on the Android emulator, 0.6.0.
+0.10.1 was checked inside Obsidian 1.16.2, in the desktop app and in its emulation of the mobile app, on a Mac. On Windows 11 the last version checked was 0.8.2, and in the app for Android, on the Android emulator, 0.6.0.
 
 In the desktop app and its emulation of the mobile app, a test vault was opened and its files were clicked or tapped in the file explorer (`e2e/desktop.mjs`):
 
@@ -65,14 +65,14 @@ The commands for code, on the computer (`e2e/code.mjs`):
 - F7 went from occurrence to occurrence, and Shift+F6 selected all of them. The definition was found in the file, and in two other files with both to choose from; the usages came from all files, none from `node_modules`. Back returned to the other file, in its tab.
 - In a file of 400,000 lines, F7 took about 25 ms, the usages 0.07 s and the structure 0.16 s. In a vault of 3,000 code files, all usages of a name that is there 170,000 times took 0.4 s.
 
-The same two ran it under hard cases (`e2e/stress.mjs`), in a vault of 5,000 files, where turning the plugin on took about 0.01 s:
+The same two ran it under hard cases (`e2e/stress.mjs`), in a vault of 5,000 files, where turning the plugin on took about 0.02 s:
 
 - A log of 21 MB in 400,000 lines opened in about 0.1 s and saved a change in less. A JSON file of 3.6 MB on one line opened in about 0.1 s. A file of 30 MB of random bytes was told not text in 0.02 s.
 - Sixty tabs opened, about 0.05 s each, each with its file, and closed.
 - Files with Windows, old Mac, and mixed line breaks, and a CSV with a byte order mark, kept every byte, when only opened and when changed.
 - `x.constructor`, `y.__proto__`, `名前.テキスト`, `UPPER.TXT`, and a file without an extension opened in the editor.
 - Quick switching in one tab between text and binary files showed the last file it took, as it is, and a change went into that file only. A change made just before switching was saved.
-- A change from outside showed while the cursor stayed by its text, and merged with typing not yet saved.
+- A change from outside showed while the cursor stayed by its text, and merged with typing not yet saved. A text that another program turned into EUC-KR while it was open was no longer shown, and not written.
 - A file removed while open did not come back, and one renamed while open saved under its new name. Two tabs of one file showed each other's changes.
 - Turned off and on with tabs open, the plugin showed their files again and saved them.
 - No file that was only opened, and no file that is not text, changed.

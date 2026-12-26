@@ -220,8 +220,21 @@ export class CodeView extends TextFileView {
 		if (!this.editor || this.notText) return;
 		const text = this.original.read(data);
 		if (clear) this.show(text, languageKey(this.file));
-		else this.takeIn(withLf(text));
+		else {
+			this.takeIn(withLf(text));
+			void this.lookAgain();
+		}
 		this.original.shownAs(this.editor.state.doc);
+	}
+
+	/** Another program wrote the open file: it may be no text any more, or have got or lost its byte order mark, which the text that Obsidian reads does not tell. */
+	private async lookAgain(): Promise<void> {
+		const { file, original } = this;
+		if (!file) return;
+		const bytes = new Uint8Array(await this.app.vault.readBinary(file));
+		if (original !== this.original) return;
+		if (isText(bytes)) original.bom = hasBom(bytes);
+		else this.showNotText(file);
 	}
 
 	clear(): void {
@@ -238,6 +251,8 @@ export class CodeView extends TextFileView {
 		}));
 		this.useLanguage();
 		this.useTheme();
+		// A new state is no update, which the listeners would hear of.
+		if (this.editor) this.host.moved(this.editor);
 	}
 
 	/** Takes in a change from outside: only what changed, so that the cursor stays by its text, and out of the history, so that undo does not take back another's change. */

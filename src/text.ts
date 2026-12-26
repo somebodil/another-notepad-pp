@@ -67,7 +67,7 @@ export function changeBetween(before: string, after: string): { from: number; to
  * the line break of most of its lines and with its byte order mark.
  */
 export class Original {
-	private readonly bom: boolean;
+	bom: boolean;
 	private lineBreak = '\n';
 	private data = '';
 	private doc: Text | null = null;

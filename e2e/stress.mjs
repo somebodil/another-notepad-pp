@@ -250,6 +250,21 @@ const scenario = async (page, where) => {
   const f10 = bytesOf("many/f10.txt").toString();
   check(`${where}: a change from outside before a save keeps what was typed and what came`, f10.includes("typed here") && f10.includes("from outside"), { f10, merged: outside.merged });
 
+  // Another program writes the open file: once with a byte order mark, and once in EUC-KR ("한글"), which is not UTF-8
+  const rewritten = async (path, bytes) => {
+    await page.eval(`(async () => { window.__leaf = await __t.tab(${JSON.stringify(path)}); return true; })()`);
+    write(path, bytes);
+    const known = await page.eval(`(async () => { for (let i = 0; i < 100 && __t.file(${JSON.stringify(path)}).stat.size !== ${bytes.length}; i++) await new Promise((r) => setTimeout(r, 50)); await new Promise((r) => setTimeout(r, 300)); return __t.state(__leaf.view); })()`);
+    await page.eval(`(async () => { const { view } = __leaf; view.editor.dispatch({ changes: { from: 0, insert: "X" } }); await view.save(); __leaf.detach(); return true; })()`);
+    await sleep(300);
+    return { ...known, bytes: [...bytesOf(path)] };
+  };
+  const marked = await rewritten("many/f14.txt", Buffer.from("\ufeffa longer first line\n"));
+  check(`${where}: a byte order mark that came while the file was open stays`, Buffer.from(marked.bytes).equals(Buffer.from("\ufeffXa longer first line\n")), marked);
+  const EUC_KR = Buffer.from([0xc7, 0xd1, 0xb1, 0xdb, 0x2c, 0x31, 0x0a]);
+  const foreign = await rewritten("many/f15.txt", EUC_KR);
+  check(`${where}: a file that is no UTF-8 text any more while it is open is shown no more, and not written`, foreign.notText && EUC_KR.equals(Buffer.from(foreign.bytes)), foreign);
+
   // A file that goes while open, and one that gets another name
   const gone = await page.eval(`(async () => {
     const leaf = await __t.tab("many/f11.txt");
@@ -308,7 +323,7 @@ const scenario = async (page, where) => {
   await page.eval(`(async () => {
     await app.fileManager.renameFile(__t.file("many/f12.log"), "many/f12.txt");
     await app.vault.create("many/f11.txt", "");
-    for (const i of [10, 11, 12, 13, 24]) await app.vault.modify(__t.file("many/f" + i + ".txt"), "file " + i + "\\nsecond line\\n");
+    for (const i of [10, 11, 12, 13, 14, 15, 24]) await app.vault.modify(__t.file("many/f" + i + ".txt"), "file " + i + "\\nsecond line\\n");
     return true;
   })()`);
 

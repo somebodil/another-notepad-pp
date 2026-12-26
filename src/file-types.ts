@@ -12,7 +12,7 @@ export class FileTypes {
 	private readonly wanted: () => string[];
 	private readonly registered = new Set<string>();
 
-	/** `wanted`: the extensions of the settings. */
+	/** `wanted`: the extensions of the settings, in lower case, as Obsidian has those of the files. */
 	constructor(plugin: Plugin, viewType: string, wanted: () => string[]) {
 		this.plugin = plugin;
 		this.viewType = viewType;

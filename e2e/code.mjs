@@ -39,6 +39,14 @@ const symbols = async () => {
   const round = await state();
   check("F7 goes to the next occurrence of the symbol, and Shift+F7 back and round the start", next.line === 6 && next.column === 16 && round.line === 11 && round.column === 22, { next, round });
   check("the status bar shows the line and the column", round.status.includes("11:23"), round.status);
+  const other = await page.eval(`(async () => {
+    const leaf = app.workspace.getMostRecentLeaf();
+    await leaf.openFile(app.vault.getAbstractFileByPath("plain.txt"));
+    const shown = [...document.querySelectorAll(".status-bar-item")].map((s) => s.textContent);
+    await leaf.openFile(app.vault.getAbstractFileByPath("app/main.py"));
+    return shown;
+  })()`);
+  check("and those of another file that comes into the tab", other.includes("1:1") && !other.includes("11:23"), other);
   await put(3, 2);
   await press(page, "F6", ["Shift"]);
   const all = await state();

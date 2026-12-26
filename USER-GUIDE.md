@@ -43,7 +43,7 @@ Obsidian's own renaming keeps the extension. To change it as well, right-click t
 
 What you type is saved by itself, as in a note. A file keeps its line breaks as they were (`\r\n` of Windows, `\n`, or a lone `\r`) and a byte order mark at its start, and a file you only open and close is not written at all.
 
-When the file changes elsewhere while it is open, such as by another app or by sync, the editor takes in only the part that changed: the cursor stays where it was, and what you typed and was not saved yet is merged with it.
+When the file changes elsewhere while it is open, such as by another app or by sync, the editor takes in only the part that changed: the cursor stays where it was, and what you typed and was not saved yet is merged with it. When it is not text any more, it is no longer shown, and nothing is written into it.
 
 - **Suggestions** come while you type, or with Ctrl+Space: the words of the file in every language that is colored, and what JavaScript, TypeScript, CSS, HTML, SQL, and Python themselves know.
 - **Tab and Shift+Tab** move the lines of every cursor and selection in and out by the **Tab size**, in spaces.
@@ -166,7 +166,7 @@ They are under **Settings → another-notepad-pp**. A change works at once in th
 
 | Setting | What it does | At first |
 | --- | --- | --- |
-| File extensions | The files that always [open here](#which-files-open-here), separated by commas, with or without the dot | `ts, js, json, html, css, xml, yaml, toml, py, rb, php, lua, sh, sql, c, cpp, go, java, rs` |
+| File extensions | The files that always [open here](#which-files-open-here), separated by commas, with or without the dot, in capital or small letters | `ts, js, json, html, css, xml, yaml, toml, py, rb, php, lua, sh, sql, c, cpp, go, java, rs` |
 | Open every other file here | Takes in what neither Obsidian nor another plugin opens. A plugin that you turn on later still gets its extensions | On |
 | Default folder | Where the command **Create code file** puts a file | The root of the vault |
 

@@ -21,7 +21,7 @@ function done(doing: Promise<void> | void): true {
 
 export default class NotepadPPPlugin extends Plugin implements EditorHost {
 	override settings = DEFAULT_SETTINGS;
-	private readonly fileTypes = new FileTypes(this, VIEW_TYPE, () => this.settings.extensions);
+	private readonly fileTypes = new FileTypes(this, VIEW_TYPE, () => this.settings.extensions.map((extension) => extension.toLowerCase()));
 	private keyboard: ScreenKeyboard | null = null;
 	private readonly navigator = new Navigator(this.app);
 	// The line and the column of the cursor, in the status bar of a computer.

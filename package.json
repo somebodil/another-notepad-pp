@@ -1,6 +1,6 @@
 {
   "name": "another-notepad-pp",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "description": "Edit code files with syntax highlighting and code folding. Every file that no other view opens comes here too, instead of to another app, on a computer, a phone and a tablet.",
   "private": true,
   "type": "module",
@@ -48,6 +48,7 @@
     "typescript-eslint": "^8.35.1"
   },
   "overrides": {
+    "eslint-plugin-n": "^17.21.2",
     "@codemirror/state": "6.5.0",
     "@codemirror/view": "6.38.6"
   },
