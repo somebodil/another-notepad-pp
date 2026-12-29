@@ -80,6 +80,10 @@ test('the definition meant is the nearest above, a function before a variable', 
 	assert.equal(definitionFor('x', CODE, 3), null);
 });
 
+test('a name defined on very many lines has a definition too', () => {
+	assert.equal(definitionFor('level', 'level = 1\n'.repeat(300_000), 5)?.line, 5);
+});
+
 test('the structure leaves out the variables inside', () => {
 	assert.deepEqual(structureOf(CODE).map(({ name, line }) => [name, line]), [['a', 0], ['go', 1], ['use', 5]]);
 	assert.equal(definitionsIn(CODE).length, 4);

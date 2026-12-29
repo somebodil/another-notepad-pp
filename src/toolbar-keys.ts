@@ -65,7 +65,7 @@ export function readToolbar(saved: unknown): ToolbarItem[] {
 }
 
 /** Puts in text as the keyboard would, so that a bracket still gets its closing one. */
-export function typeText(view: EditorView, text: string): void {
+function typeText(view: EditorView, text: string): void {
 	const { from, to } = view.state.selection.main;
 	const insert = () => view.state.update(view.state.replaceSelection(text), { scrollIntoView: true, userEvent: 'input.type' });
 	if (view.state.facet(EditorView.inputHandler).some((handler) => handler(view, from, to, text, insert))) return;

@@ -41,7 +41,7 @@ export function nextOf(occurrences: number[], from: number, forward: boolean): n
 		: [...occurrences].reverse().find((at) => at < from) ?? occurrences[occurrences.length - 1];
 }
 
-export type Kind = 'type' | 'function' | 'variable' | 'key';
+type Kind = 'type' | 'function' | 'variable' | 'key';
 
 export interface Definition {
 	name: string;
@@ -152,7 +152,7 @@ const WEIGHT: Record<Kind, number> = { type: 3, function: 3, variable: 2, key: 1
 export function definitionFor(word: string, text: string, line: number): Definition | null {
 	if (!text.includes(word)) return null;
 	const own = definitionsIn(text).filter(({ name }) => name === word);
-	const heaviest = Math.max(...own.map(({ kind }) => WEIGHT[kind]));
+	const heaviest = own.reduce((most, { kind }) => Math.max(most, WEIGHT[kind]), 0);
 	const best = own.filter(({ kind }) => WEIGHT[kind] === heaviest);
 	const above = best.filter((definition) => definition.line <= line);
 	return above[above.length - 1] ?? best[0] ?? null;

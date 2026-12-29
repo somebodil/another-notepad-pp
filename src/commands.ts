@@ -115,7 +115,7 @@ export interface EditorCommand {
 export const REPLACE_FIELD = 'replace-field';
 
 /** Opens the find and replace bar with the cursor in its replace field. */
-export function openReplacePanel(view: EditorView): boolean {
+function openReplacePanel(view: EditorView): boolean {
 	openSearchPanel(view);
 	const field = view.dom.querySelector<HTMLInputElement>(`[${REPLACE_FIELD}]`);
 	field?.focus();
