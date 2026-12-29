@@ -181,9 +181,11 @@ check("with the keyboard up, the editor fills the room above it", typing.keyboar
 const bar = await app.eval(`(() => {
   const view = app.workspace.getMostRecentLeaf().view, bar = view.contentEl.querySelector(".anpp-toolbar");
   const r = bar?.getBoundingClientRect();
-  return { shown: !!bar && getComputedStyle(bar).display !== "none", top: Math.round(r?.top), bottom: Math.round(r?.bottom), editor: Math.round(view.contentEl.querySelector(".cm-editor").getBoundingClientRect().bottom) };
+  return { shown: !!bar && getComputedStyle(bar).display !== "none", top: Math.round(r?.top), bottom: Math.round(r?.bottom), editor: Math.round(view.contentEl.querySelector(".cm-editor").getBoundingClientRect().bottom),
+    over: view.contentEl.scrollWidth - view.contentEl.clientWidth, hide: Math.round(bar?.querySelector(".mod-hide").getBoundingClientRect().right), width: innerWidth };
 })()`);
 check("the toolbar sits right above the keyboard, below the editor", bar.shown && bar.bottom <= typing.shown + 1 && bar.bottom >= typing.shown - 12 && bar.editor <= bar.top + 1, { bar, typing });
+check("the toolbar makes the view no wider, and the key that hides the keyboard is in sight", bar.over === 0 && bar.hide <= bar.width, bar);
 await app.eval(`(() => { app.workspace.getMostRecentLeaf().view.editor.dispatch({ selection: { anchor: 0 } }); return true; })()`);
 await app.send("Input.insertText", { text: "edited " });
 await sleep(3500);

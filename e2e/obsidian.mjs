@@ -7,6 +7,8 @@ import { join } from "node:path";
 export const ID = "another-notepad-pp";
 export const VIEW = "another-notepad-pp";
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// Linux draws a window that is wholly clear no more once something moves in it
+const CLEAR = process.platform === "linux" ? 0.01 : 0;
 
 export function testVault(work, label) {
   rmSync(work, { recursive: true, force: true });
@@ -49,7 +51,7 @@ export function openObsidian(t, { work, pluginDir, obsidian, port }) {
       page.eval(`(async () => {
         while (!require("electron").remote) await new Promise((r) => setTimeout(r, 20));
         const win = require("electron").remote.getCurrentWindow();
-        ${drawn ? "win.setOpacity(0); win.setIgnoreMouseEvents(true); win.showInactive();" : "win.minimize();"}
+        ${drawn ? `win.setOpacity(${CLEAR}); win.setIgnoreMouseEvents(true); win.showInactive();` : "win.minimize();"}
         return true;
       })()`),
     stop() {

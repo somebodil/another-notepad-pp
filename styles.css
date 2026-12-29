@@ -3,6 +3,8 @@
 .anpp-view {
 	display: grid;
 	grid-template-rows: minmax(0, 1fr) auto;
+	/* As wide as the tab: by itself the column would be as wide as all the keys of the toolbar. */
+	grid-template-columns: minmax(0, 1fr);
 	height: 100%;
 }
 

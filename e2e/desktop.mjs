@@ -666,6 +666,16 @@ try {
   const typing = await state();
   await page.screenshot(join(work, "mobile-toolbar.png"));
   check("mobile: with the focus in the editor, the toolbar is at the bottom of the view, below the editor", typing.shown && Math.abs(typing.barBottom - typing.viewBottom) <= 1 && typing.editorBottom <= typing.barTop + 1, typing);
+  const sides = [];
+  for (const width of [390, 800]) {
+    await page.send("Emulation.setDeviceMetricsOverride", { width, height: 1280, deviceScaleFactor: 1, mobile: true });
+    await sleep(300);
+    sides.push(await page.eval(`(() => {
+      const { contentEl } = ${editor}, right = (css) => Math.round(contentEl.querySelector(css).getBoundingClientRect().right);
+      return { over: contentEl.scrollWidth - contentEl.clientWidth, view: Math.round(contentEl.getBoundingClientRect().right), editor: right(".cm-editor"), hide: right(".anpp-toolbar-key.mod-hide") };
+    })()`));
+  }
+  check("mobile: the toolbar makes the view no wider, and the key that hides the keyboard is in sight, on a phone and a tablet", sides.every((side) => side.over === 0 && side.editor <= side.view && side.hide <= side.view), sides);
   const brace = await key("{");
   check("mobile: a bracket of the toolbar comes with its closing one, and the focus stays in the editor", brace.doc === "x{}\n" && brace.at === 2 && brace.focused, brace);
   const indent = await key("Indent");
