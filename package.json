@@ -1,6 +1,6 @@
 {
   "name": "another-notepad-pp",
-  "version": "0.10.2",
+  "version": "0.10.3",
   "description": "Edit code files with syntax highlighting and code folding. Every file that no other view opens comes here too, instead of to another app, on a computer, a phone and a tablet.",
   "private": true,
   "type": "module",
