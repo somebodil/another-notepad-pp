@@ -60,7 +60,6 @@
    bottom of the view is the top of the keyboard. */
 .anpp-toolbar {
 	display: none;
-	flex: 0 0 auto;
 	align-items: center;
 	gap: var(--size-4-2);
 	padding-block: var(--size-4-1);

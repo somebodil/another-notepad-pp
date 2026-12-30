@@ -45,8 +45,8 @@ What you type is saved by itself, as in a note. A file keeps its line breaks as 
 
 When the file changes elsewhere while it is open, such as by another app or by sync, the editor takes in only the part that changed: the cursor stays where it was, and what you typed and was not saved yet is merged with it. When it is not text any more, it is no longer shown, and nothing is written into it.
 
-- **Suggestions** come while you type, or with Ctrl+Space: the words of the file in every language that is colored, and what JavaScript, TypeScript, CSS, HTML, SQL, and Python themselves know.
-- **Tab and Shift+Tab** move the lines of every cursor and selection in and out by the **Tab size**, in spaces.
+- **Suggestions** come while you type, or with Ctrl+Space: the words of the file in every language that is colored, and what JavaScript, TypeScript, CSS, HTML, SQL, Python, and Go themselves know.
+- **Tab** puts spaces, as many as the **Tab size**, in at every cursor, or before every line of a selection. **Shift+Tab** takes them off the start of the lines.
 - **An opening bracket or quote** brings its closing one. The partner of the bracket at the cursor is marked, and so is every other place with the word at the cursor.
 - **The arrows beside the line numbers** fold a block away.
 - **Several cursors:** Alt+click sets one more, Ctrl/Cmd+D takes in the next place with the same text, and a drag with Alt held selects a rectangle.

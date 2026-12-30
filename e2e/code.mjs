@@ -4,7 +4,7 @@ import { ID, MOD, openObsidian, press, ready, sleep, tap, testVault } from "./ob
 
 const [work, pluginDir, obsidian, label, port] = process.argv.slice(2);
 const t = testVault(work, label);
-const { write, check, log, failures } = t;
+const { write, check } = t;
 
 write("app/main.py", "from tools import load_rows\n\nLIMIT = 3\n\ndef total(rows):\n    return sum(rows)\n\nclass Shop:\n    def open(self):\n        rows = load_rows('한글')\n        return total(rows) + LIMIT\n\nprint('ran', LIMIT)\n");
 write("app/tools.py", "def load_rows(name):\n    print(name)\n    return [1, 2]\n");
@@ -142,11 +142,9 @@ try {
   const errors = await page.eval(`window.__errors`);
   check("no error on the page", errors.length === 0, errors);
 } catch (error) {
-  failures.push(String(error));
-  log("FAIL", error);
+  t.broke(error);
 } finally {
   page?.close();
   app.stop();
 }
-log(failures.length === 0 ? "ALL OK" : `${failures.length} FAILED`);
-process.exit(failures.length === 0 ? 0 : 1);
+t.end();

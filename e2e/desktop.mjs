@@ -1,11 +1,11 @@
 // Runs the plugin inside a real Obsidian (desktop, then its mobile emulation) on a vault made for the test.
 // usage: node e2e/desktop.mjs <work dir> <folder with main.js, manifest.json, styles.css> <Obsidian program> <label> [cdp port]
 import { join } from "node:path";
-import { ID, MOD, VIEW, drag, openObsidian, press, ready, sleep, tap, testVault } from "./obsidian.mjs";
+import { ID, MOD, VIEW, drag, emulateMobile, openObsidian, press, ready, sleep, tap, testVault, version } from "./obsidian.mjs";
 
 const [work, pluginDir, obsidian, label, port] = process.argv.slice(2);
 const t = testVault(work, label);
-const { write, bytesOf, check, log, failures } = t;
+const { write, bytesOf, check, log } = t;
 
 const BLOB = Buffer.from([0x00, 0x01, 0x02, 0x00, 0xff, 0x10, 0x00]);
 // "한글" in EUC-KR: no NUL byte, but not UTF-8
@@ -148,7 +148,9 @@ const toolbarSettings = async (page, where, touch) => {
     return true;
   })()`);
   const opened = await page.eval(`(async () => { await __s.open(); return { keys: __s.keys(), names: __s.names(), icons: __s.rows().filter((row) => row.querySelector(".setting-item-icon svg")).length }; })()`);
-  check(`${where}: the settings show the 40 keys of the toolbar in their order, ten of them with their icons`, opened.keys.length === 40 && opened.names.length === 40 && opened.names[0] === "Indent" && opened.names[8] === "{" && opened.names[39] === "Find" && opened.icons === 10, opened);
+  // Obsidian 1.13 shows no icons there
+  const icons = (await version(page)).startsWith("1.13.") ? 0 : 10;
+  check(`${where}: the settings show the 40 keys of the toolbar in their order, ${icons} of them with their icons`, opened.keys.length === 40 && opened.names.length === 40 && opened.names[0] === "Indent" && opened.names[8] === "{" && opened.names[39] === "Find" && opened.icons === icons, opened);
   if (touch) await page.screenshot(join(work, `${where}-toolbar-settings.png`));
   const offered = await page.eval(`(async () => { const rows = await __s.find(""); const out = { names: rows.map((r) => r.textContent), icons: rows.filter((r) => r.querySelector("svg")).length }; document.querySelector(".prompt-input").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); return out; })()`);
   check(`${where}: the dialog offers the actions that the toolbar does not have, each with an icon`, offered.names.length === 26 && offered.icons === 26 && offered.names.includes("Word left") && offered.names.includes("Replace") && !offered.names.includes("Undo"), offered);
@@ -474,7 +476,7 @@ try {
   page = await app.connect();
   await app.minimize(page);
   const on = await ready(page);
-  log("Obsidian", await page.eval(`navigator.userAgent.match(/obsidian\\/[\\d.]+/)?.[0]`));
+  log("Obsidian", await version(page));
   check("the plugin runs", on.plugins.includes(ID), on);
 
   await scenario(page, "desktop");
@@ -612,14 +614,7 @@ try {
   check("desktop: no error on the page", (await page.eval(`window.__errors.length`)) === 0, await page.eval(`window.__errors`));
 
   // The same inside the mobile emulation of the app
-  await page.eval(`(() => { setTimeout(() => app.emulateMobile(true), 100); return true; })()`);
-  await sleep(4000);
-  page.close();
-  page = await app.connect();
-  await app.minimize(page, true);
-  const mobile = await ready(page);
-  check("mobile: the app runs as on a phone, with the plugin", mobile.mobile && mobile.plugins.includes(ID), mobile);
-  await page.send("Emulation.setDeviceMetricsOverride", { width: 800, height: 1280, deviceScaleFactor: 1, mobile: true });
+  page = await emulateMobile(t, app, page);
   await scenario(page, "mobile");
   await page.screenshot(join(work, "mobile.png"));
   await tap(page, "Dockerfile");
@@ -764,8 +759,7 @@ try {
   await toolbarSettings(page, "mobile", true);
   check("mobile: no error on the page", (await page.eval(`window.__errors.length`)) === 0, await page.eval(`window.__errors`));
 } catch (error) {
-  failures.push(String(error));
-  log("ERROR", error);
+  t.broke(error);
 } finally {
   page?.close();
   if (process.env.KEEP) {
@@ -774,5 +768,4 @@ try {
     app.stop();
   }
 }
-log(failures.length === 0 ? "ALL OK" : `FAILED: ${failures.join("; ")}`);
-process.exit(failures.length === 0 ? 0 : 1);
+t.end();

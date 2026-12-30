@@ -10,24 +10,39 @@ export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // Linux draws a window that is wholly clear no more once something moves in it
 const CLEAR = process.platform === "linux" ? 0.01 : 0;
 
+// Says what was checked, and at the end whether all of it was right
+export function report(label) {
+  const failures = [];
+  const log = (...parts) => console.log(`[${label}]`, ...parts);
+  return {
+    log,
+    check(what, ok, detail) {
+      log(ok ? "ok  " : "FAIL", what, ok ? "" : JSON.stringify(detail)?.slice(0, 600));
+      if (!ok) failures.push(what);
+    },
+    // An error that ended the test
+    broke(error) {
+      log("ERROR", error);
+      failures.push(String(error));
+    },
+    end() {
+      log(failures.length === 0 ? "ALL OK" : `FAILED: ${failures.join("; ")}`);
+      process.exit(failures.length === 0 ? 0 : 1);
+    },
+  };
+}
+
 export function testVault(work, label) {
   rmSync(work, { recursive: true, force: true });
   const vault = join(work, "vault");
-  const log = (...parts) => console.log(`[${label}]`, ...parts);
-  const failures = [];
   return {
+    ...report(label),
     vault,
-    log,
-    failures,
     write(file, content) {
       mkdirSync(join(vault, file, ".."), { recursive: true });
       writeFileSync(join(vault, file), content);
     },
     bytesOf: (file) => readFileSync(join(vault, file)),
-    check(what, ok, detail) {
-      log(ok ? "ok  " : "FAIL", what, ok ? "" : JSON.stringify(detail)?.slice(0, 600));
-      if (!ok) failures.push(what);
-    },
   };
 }
 
@@ -144,10 +159,28 @@ export const ready = (page) =>
     window.__handed = [];
     app.openWithDefaultApp = (path) => { window.__handed.push(path); };
     window.__errors = [];
-    window.addEventListener("error", (e) => window.__errors.push(String(e.message)));
+    // The browser says this when a size changes once more within a frame, and goes on in the next one: no fault
+    const harmless = "ResizeObserver loop completed with undelivered notifications.";
+    window.addEventListener("error", (e) => { if (e.message !== harmless) window.__errors.push(String(e.message)); });
     window.addEventListener("unhandledrejection", (e) => window.__errors.push(String(e.reason)));
     return { plugins: Object.keys(app.plugins.plugins), mobile: app.isMobile === true || document.body.classList.contains("is-mobile") };
   })()`);
+
+// The version of Obsidian, as 1.16.2
+export const version = (page) => page.eval(`navigator.userAgent.match(/obsidian\\/([\\d.]+)/)[1]`);
+
+// Turns the desktop app into its emulation of the mobile app, as wide as a tablet, and returns its new page
+export async function emulateMobile(t, app, page) {
+  await page.eval(`(() => { setTimeout(() => app.emulateMobile(true), 100); return true; })()`);
+  await sleep(5000);
+  page.close();
+  const mobile = await app.connect();
+  await app.minimize(mobile, true);
+  const on = await ready(mobile);
+  t.check("mobile: the app runs as on a phone, with the plugin", on.mobile && on.plugins.includes(ID), on);
+  await mobile.send("Emulation.setDeviceMetricsOverride", { width: 800, height: 1280, deviceScaleFactor: 1, mobile: true });
+  return mobile;
+}
 
 // Presses a key as a keyboard does: through the debugging port, so that it passes Obsidian's own handling of keys first
 export const MOD = process.platform === "darwin" ? "Meta" : "Ctrl";

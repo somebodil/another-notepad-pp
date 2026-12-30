@@ -31,7 +31,7 @@ export interface EditorHost extends ToolbarHost {
 /** What picks the language of a file: its extension, or its name when it has none (Dockerfile). */
 function languageKey(file: TFile | null): string {
 	if (!file) return '';
-	return file.extension || file.name.toLowerCase();
+	return file.extension || file.name;
 }
 
 /**
@@ -61,9 +61,11 @@ export class CodeView extends TextFileView {
 	private editor: EditorView | null = null;
 	// On a phone or a tablet.
 	private toolbar: MobileToolbar | null = null;
-	// Set while the open file is not UTF-8 text: it is not shown, and nothing
-	// is saved over it.
+	// Set while the open file is not UTF-8 text, which is not shown.
 	private notText: HTMLElement | null = null;
+	// The file whose text the editor holds, the only one that is saved: not one
+	// that is not text, nor one that is still being read.
+	private held: TFile | null = null;
 	private original = new Original(false);
 	// A change that came from outside (Transaction.remote) needs no save.
 	private readonly saveEdits = EditorView.updateListener.of(({ docChanged, transactions }) => {
@@ -92,7 +94,7 @@ export class CodeView extends TextFileView {
 	/** Obsidian puts what the tab says into the title over the editor, too. But a title that is changed there gets the extension once more, so it is shown without. */
 	override async loadFile(file: TFile | null): Promise<unknown> {
 		const loaded = await super.loadFile(file);
-		if (this.file) this.titleEl.setText(this.file.basename);
+		if (this.file) this.titleEl?.setText(this.file.basename);
 		return loaded;
 	}
 
@@ -179,6 +181,7 @@ export class CodeView extends TextFileView {
 	}
 
 	override async onLoadFile(file: TFile): Promise<void> {
+		this.held = null;
 		this.notText?.remove();
 		this.notText = null;
 		this.contentEl.removeClass('is-not-text');
@@ -193,10 +196,10 @@ export class CodeView extends TextFileView {
 		await super.onLoadFile(file);
 	}
 
-	// Saving reads what the editor holds, which for a file that is not text
-	// is not the file: it would be written over.
+	// Saving writes what the editor holds into the open file, whatever that is:
+	// a tab closed while its next file was still read would leave that one empty.
 	override async save(clear?: boolean): Promise<void> {
-		if (!this.notText) await super.save(clear);
+		if (this.held === this.file) await super.save(clear);
 	}
 
 	override async onRename(file: TFile): Promise<void> {
@@ -225,6 +228,7 @@ export class CodeView extends TextFileView {
 			void this.lookAgain();
 		}
 		this.original.shownAs(this.editor.state.doc);
+		this.held = this.file;
 	}
 
 	/** Another program wrote the open file: it may be no text any more, or have got or lost its byte order mark, which the text that Obsidian reads does not tell. */
@@ -287,6 +291,7 @@ export class CodeView extends TextFileView {
 	}
 
 	private showNotText(file: TFile): void {
+		this.held = null;
 		this.clear();
 		// A class and not the style of the element: CodeMirror shows its
 		// editor with display: flex !important.

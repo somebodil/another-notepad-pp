@@ -24,7 +24,7 @@ declare module 'obsidian' {
 
 	interface FileView {
 		// The title over the file, which renames it when it is changed.
-		titleEl: HTMLElement;
+		titleEl?: HTMLElement;
 		// Every file that comes into the view comes through it, and none (null) when the view is emptied.
 		loadFile(file: TFile | null): Promise<unknown>;
 		// Called for every file of the vault that is deleted, not only for its own.

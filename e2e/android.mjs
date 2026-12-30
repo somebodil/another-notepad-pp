@@ -8,17 +8,13 @@ import { execSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
-import { ID, VIEW, SHOWN, connect, drag, ready, sleep } from "./obsidian.mjs";
+import { ID, VIEW, SHOWN, connect, drag, ready, report, sleep } from "./obsidian.mjs";
 
 const [label = "android", shots = ".", pluginDir = fileURLToPath(new URL("..", import.meta.url))] = process.argv.slice(2);
 const ADB = process.env.ADB ?? "adb";
+const PORT = 9222;
 const adb = (args, encoding = "utf8") => execSync(`${ADB} ${args}`, { encoding, maxBuffer: 64 << 20, timeout: 60000 });
-const failures = [];
-const log = (...parts) => console.log(`[${label}]`, ...parts);
-const check = (what, ok, detail) => {
-  log(ok ? "ok  " : "FAIL", what, ok ? "" : JSON.stringify(detail)?.slice(0, 600));
-  if (!ok) failures.push(what);
-};
+const { log, check, end } = report(label);
 const screenshot = (name) => writeFileSync(join(shots, `${label}-${name}.png`), adb("exec-out screencap -p", "buffer"));
 
 // The WebView of the app, through a port of this computer
@@ -26,9 +22,8 @@ const page = async () => {
   const pid = adb("shell pidof md.obsidian").trim();
   const socket = adb("shell cat /proc/net/unix").match(new RegExp(`webview_devtools_remote_${pid}\\b`))?.[0];
   if (!socket) throw new Error("the app has no debugging socket");
-  adb("forward --remove-all");
-  adb(`forward tcp:9222 localabstract:${socket}`);
-  return connect(9222, (url) => url.startsWith("http://localhost"));
+  adb(`forward tcp:${PORT} localabstract:${socket}`);
+  return connect(PORT, (url) => url.startsWith("http://localhost"));
 };
 
 // Taps a button of the system (outside the WebView) by its text
@@ -41,18 +36,29 @@ const tapText = (text) => {
   adb(`shell input tap ${(x1 + x2) >> 1} ${(y1 + y2) >> 1}`);
 };
 
-adb("shell am start -n md.obsidian/.MainActivity");
-await sleep(8000);
-let app = await page();
-if (!(await app.eval(`typeof window.app !== "undefined" && !!window.app.vault`))) {
+const start = async () => {
+  adb("shell am start -n md.obsidian/.MainActivity");
+  await sleep(8000);
+  return page();
+};
+let app = await start();
+const opened = () => app.eval(`typeof window.app !== "undefined" && !!window.app.vault`);
+const click = async (text) => {
+  for (let i = 0; i < 20; i++) {
+    if (await app.eval(`(() => { const b = [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === ${JSON.stringify(text)}); b?.click(); return !!b; })()`)) return;
+    await sleep(500);
+  }
+  throw new Error(`no button ${text}`);
+};
+// With no vault open, the app lists those that it knows: the one of an earlier run opens from there
+if (!(await opened()) && (await app.eval(`(() => { const e = [...document.querySelectorAll("body *")].find((e) => e.childElementCount === 0 && e.textContent.trim() === "AcmeTest"); e?.click(); return !!e; })()`))) {
+  await click("Open vault");
+  await sleep(8000);
+  app.close();
+  app = await page();
+}
+if (!(await opened())) {
   // A fresh app: a vault in the storage of the device, through the system's folder picker
-  const click = async (text) => {
-    for (let i = 0; i < 20; i++) {
-      if (await app.eval(`(() => { const b = [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === ${JSON.stringify(text)}); b?.click(); return !!b; })()`)) return;
-      await sleep(500);
-    }
-    throw new Error(`no button ${text}`);
-  };
   await click("Create a vault");
   await sleep(1500);
   await click("Continue without sync");
@@ -71,7 +77,8 @@ if (!(await app.eval(`typeof window.app !== "undefined" && !!window.app.vault`))
 const vaultName = await app.eval(`app.vault.getName()`);
 if (vaultName !== "AcmeTest") throw new Error(`the app has the vault ${vaultName} open, not AcmeTest: the test writes into the vault, so it stops`);
 
-// The files of the test and the plugin, written into the vault by the app itself, which then reloads
+// The files of the test and the plugin, written into the vault by the app itself, which then starts again: a reload
+// alone would keep the keyboard of an earlier run up, over the last files of the file explorer
 const BLOB = [0x00, 0x01, 0x02, 0x00, 0xff, 0x10, 0x00];
 // "한글" in EUC-KR: no NUL byte, but not UTF-8
 const EUC = [0xc7, 0xd1, 0xb1, 0xdb, 0x2c, 0x31, 0x0a];
@@ -103,21 +110,36 @@ for (const [path, content] of Object.entries(files)) {
     return true;
   })()`);
 }
-await app.eval(`(() => { setTimeout(() => app.commands.executeCommandById("app:reload"), 100); return true; })()`);
-await sleep(8000);
 app.close();
-app = await page();
+adb("shell am force-stop md.obsidian");
+app = await start();
 const on = await ready(app);
 // A tablet may have the settings open on top, from making the vault
 await app.eval(`(() => { app.setting?.close?.(); return true; })()`);
 log("app", await app.eval(`(async () => JSON.stringify({ versions: navigator.userAgent.match(/Android [\\d.]+|Chrome\\/[\\d.]+|obsidian\\/[\\d.]+/gi), phone: document.body.classList.contains("is-phone"), tablet: document.body.classList.contains("is-tablet"), size: [innerWidth, innerHeight], plugin: JSON.parse(await app.vault.adapter.read(".obsidian/plugins/${ID}/manifest.json")).version }))()`));
 check("the plugin runs in the app", on.plugins.includes(ID) && on.mobile, on);
 
-// A finger on a point of the page, and on a file of the file explorer, which is in a drawer or a sidebar
-const finger = async (at) => {
-  await app.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [at] });
+// Newer Obsidian on a phone has its sidebars and the settings in pages of their own, whose elements the page of the
+// app still reaches. This does something with the page that an element is in (an expression), where touches go.
+const inPageOf = async (element, act) => {
+  const mark = String(Date.now());
+  if (await app.eval(`(() => { const { ownerDocument: d } = ${element}; d.documentElement.dataset.e2e = "${mark}"; return d === document; })()`)) return act(app);
+  const list = await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json();
+  for (const { url } of list.filter((target) => target.type === "page" && target.url.startsWith("about:blank#"))) {
+    const other = await connect(PORT, (there) => there === url);
+    try {
+      if (await other.eval(`document.documentElement.dataset.e2e === "${mark}"`)) return await act(other);
+    } finally {
+      other.close();
+    }
+  }
+  throw new Error(`no page has ${element}`);
+};
+// A finger on a point of a page, and on a file of the file explorer, which is in a drawer or a sidebar
+const finger = async (at, on = app) => {
+  await on.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [at] });
   await sleep(60);
-  await app.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await on.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
 };
 const touch = async (path) => {
   const at = await app.eval(`(async () => {
@@ -134,7 +156,7 @@ const touch = async (path) => {
     return { x: r.left + Math.min(r.width / 2, 80), y: r.top + r.height / 2 };
   })()`);
   if (!at) return { error: "not in the file explorer" };
-  await finger(at);
+  await inPageOf(`app.workspace.getLeavesOfType("file-explorer")[0].view.fileItems[${JSON.stringify(path)}].selfEl`, (sidebar) => finger(at, sidebar));
   await sleep(1200);
   return app.eval(SHOWN);
 };
@@ -232,25 +254,26 @@ const touchAt = async (what, expression) => {
     return null;
   })()`);
   if (!at) throw new Error(`nothing to touch: ${what}`);
-  await finger(at);
+  await inPageOf(expression, (there) => finger(at, there));
   await sleep(800);
 };
-const row = (name) => `[...document.querySelectorAll(".setting-item")].find((r) => r.isShown() && r.querySelector(".setting-item-name")?.textContent === ${JSON.stringify(name)})`;
+const row = (name) => `[...activeDocument.querySelectorAll(".setting-item")].find((r) => r.isShown() && r.querySelector(".setting-item-name")?.textContent === ${JSON.stringify(name)})`;
 await app.eval(`(() => { app.setting.open(); app.setting.openTabById("${ID}"); return true; })()`);
 await sleep(1000);
 screenshot("settings");
 await touchAt("the page of the keys", row("Keys of the toolbar"));
 screenshot("toolbar-settings");
 await touchAt("the row that adds a key", row("Add a key"));
-await app.send("Input.insertText", { text: "=> " });
+await inPageOf("activeDocument.body", (there) => there.send("Input.insertText", { text: "=> " }));
 await sleep(500);
 screenshot("toolbar-add");
-await touchAt("the new key", `[...document.querySelectorAll(".suggestion-item")].at(-1)`);
+await touchAt("the new key", `[...activeDocument.querySelectorAll(".suggestion-item")].at(-1)`);
 await touchAt("the button that removes Unindent", `${row("Unindent")}?.querySelector(".lucide-x")?.closest(".clickable-icon")`);
 const keys = await app.eval(`app.plugins.plugins["${ID}"].settings.toolbarKeys.map((k) => k.action ?? k.text)`);
 check("in the settings, a key of one's own is added before the others, and a key is removed", keys.length === 40 && keys[0] === "=> " && keys[1] === "indent" && keys[2] === "left", keys);
 const handle = (name) => app.eval(`(() => { const r = ${row(name)}.querySelector(".mod-drag-handle").getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
-await drag(app, await handle("Up"), await handle("Left"));
+const from = await handle("Up"), to = await handle("Left");
+await inPageOf(row("Up"), (there) => drag(there, from, to));
 const dragged = await app.eval(`app.plugins.plugins["${ID}"].settings.toolbarKeys.slice(0, 6).map((k) => k.action ?? k.text)`);
 check("a key dragged by its handle goes to where the finger leaves it", dragged.join() === "=> ,indent,up,left,right,down", dragged);
 await app.eval(`(() => { app.setting.close(); return true; })()`);
@@ -282,19 +305,19 @@ await touch("app.log");
 const upright = await app.eval(`[innerWidth, innerHeight]`);
 const setting = (name) => adb(`shell settings get system ${name}`).trim();
 const was = { auto: setting("accelerometer_rotation"), user: setting("user_rotation") };
-const start = Math.round((await app.eval(`screen.orientation?.angle ?? 0`)) / 90) % 4;
+const angle = Math.round((await app.eval(`screen.orientation?.angle ?? 0`)) / 90) % 4;
 let turned, back;
 try {
   adb("shell settings put system accelerometer_rotation 0");
-  adb(`shell settings put system user_rotation ${(start + 1) % 4}`);
+  adb(`shell settings put system user_rotation ${(angle + 1) % 4}`);
   await sleep(3000);
   turned = { ...(await app.eval(SHOWN)), size: await app.eval(`[innerWidth, innerHeight]`) };
   screenshot("turned");
-  adb(`shell settings put system user_rotation ${start}`);
+  adb(`shell settings put system user_rotation ${angle}`);
   await sleep(3000);
   back = await app.eval(SHOWN);
 } finally {
-  adb(`shell settings put system user_rotation ${/^\d$/.test(was.user) ? was.user : start}`);
+  adb(`shell settings put system user_rotation ${/^\d$/.test(was.user) ? was.user : angle}`);
   adb(`shell settings put system accelerometer_rotation ${was.auto === "1" ? 1 : 0}`);
 }
 check("turned the other way and back, the editor shows the file", turned.text?.includes("started") && back.text?.includes("started") && turned.size[0] === upright[1] && turned.size[1] === upright[0], { upright, turned, back });
@@ -305,5 +328,4 @@ const after = { blob: await bytes("blob.dat"), euc: await bytes("old.csv"), bom:
 check("the binary file, the EUC-KR file and the CSV with a byte order mark keep every byte", same(before.blob, after.blob) && same(before.euc, after.euc) && same(before.bom, after.bom), after);
 check("no error on the page", (await app.eval(`window.__errors.length`)) === 0, await app.eval(`window.__errors`));
 app.close();
-log(failures.length === 0 ? "ALL OK" : `FAILED: ${failures.join("; ")}`);
-process.exit(failures.length === 0 ? 0 : 1);
+end();

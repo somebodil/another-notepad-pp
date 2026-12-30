@@ -3,11 +3,11 @@
 // breaks and byte order marks, odd names. Says how long things took, and checks that no file lost a byte.
 // usage: node e2e/stress.mjs <work dir> <folder with main.js, manifest.json, styles.css> <Obsidian program> <label> [cdp port]
 import { randomBytes } from "node:crypto";
-import { ID, VIEW, openObsidian, ready, sleep, tap, testVault } from "./obsidian.mjs";
+import { ID, VIEW, emulateMobile, openObsidian, ready, sleep, tap, testVault, version } from "./obsidian.mjs";
 
 const [work, pluginDir, obsidian, label, port] = process.argv.slice(2);
 const t = testVault(work, label);
-const { write, bytesOf, check, log, failures } = t;
+const { write, bytesOf, check, log } = t;
 
 // Files of the test
 const BIG_LINES = 400000;
@@ -224,6 +224,29 @@ const scenario = async (page, where) => {
   write("rapid/r5.txt", "text 5\n");
   await sleep(1200);
 
+  // After a file that is not text, a tab closed while the next one is still read
+  const unread = ["rapid/r7.txt", "rapid/b7.dat", "rapid/r8.txt"], had = unread.map(bytesOf);
+  await page.eval(`(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const leaf = await __t.tab("rapid/r7.txt");
+    await leaf.openFile(__t.file("rapid/b7.dat"));
+    const { vault } = app, own = vault.readBinary;
+    vault.readBinary = async (file) => { await wait(500); return own.call(vault, file); };
+    try {
+      const opening = leaf.openFile(__t.file("rapid/r8.txt"));
+      await wait(100);
+      leaf.detach();
+      await opening;
+      await wait(600);
+    } finally {
+      delete vault.readBinary;
+    }
+    return true;
+  })()`);
+  await sleep(500);
+  const lost = unread.filter((f, i) => !bytesOf(f).equals(had[i]));
+  check(`${where}: a file still read when its tab closes keeps every byte`, lost.length === 0, lost.map((f) => [f, bytesOf(f).length]));
+
   // Changes from outside while a file is open
   const outside = await page.eval(`(async () => {
     const file = __t.file("many/f10.txt");
@@ -337,7 +360,7 @@ try {
   page = await app.connect();
   await app.minimize(page, true);
   const on = await ready(page);
-  log("Obsidian", await page.eval(`navigator.userAgent.match(/obsidian\\/[\\d.]+/)?.[0]`));
+  log("Obsidian", await version(page));
   check("the plugin runs", on.plugins.includes(ID), on);
 
   // How long the plugin takes to come on
@@ -357,19 +380,11 @@ try {
   await scenario(page, "desktop");
   check("desktop: no error on the page", (await page.eval(`window.__errors.length`)) === 0, await page.eval(`window.__errors`));
 
-  await page.eval(`(() => { setTimeout(() => app.emulateMobile(true), 100); return true; })()`);
-  await sleep(5000);
-  page.close();
-  page = await app.connect();
-  await app.minimize(page, true);
-  const mobile = await ready(page);
-  check("mobile: the app runs as on a phone, with the plugin", mobile.mobile && mobile.plugins.includes(ID), mobile);
-  await page.send("Emulation.setDeviceMetricsOverride", { width: 800, height: 1280, deviceScaleFactor: 1, mobile: true });
+  page = await emulateMobile(t, app, page);
   await scenario(page, "mobile");
   check("mobile: no error on the page", (await page.eval(`window.__errors.length`)) === 0, await page.eval(`window.__errors`));
 } catch (error) {
-  failures.push(String(error));
-  log("ERROR", error);
+  t.broke(error);
 } finally {
   page?.close();
   if (process.env.KEEP) {
@@ -378,5 +393,4 @@ try {
     app.stop();
   }
 }
-log(failures.length === 0 ? "ALL OK" : `FAILED: ${failures.join("; ")}`);
-process.exit(failures.length === 0 ? 0 : 1);
+t.end();
