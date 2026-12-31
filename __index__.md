@@ -8,10 +8,7 @@ type: meta
 - 고친 뒤 Obsidian 안에서도 확인 (README의 「Development」), 바꾼 동작의 확인을 더함: `e2e/desktop.mjs`(데스크톱 앱과 그 모바일 흉내), `e2e/android.mjs`(모바일의 모양이나 툴바를 바꾸면 폰과 태블릿 둘 다), `e2e/code.mjs`(심볼 이동), `e2e/stress.mjs`(극한 경우와 시간. 성능을 바꾸면 전후 비교).
 - 사용자의 파일을 망치지 않음: 텍스트가 아닌 파일에는 쓰지 않고, 고치지 않은 파일은 온 바이트 그대로, 고친 파일은 줄바꿈과 BOM을 되살려 돌려줌.
 - 사용자의 설정을 깨지 않음: 명령(`COMMANDS`)의 id는 바꾸거나 다시 쓰지 않고, 모르는 id는 지우지 않고 쓰지만 않음. 설정은 그 자리에서 고치지 않고 `changeSettings`로 새 객체를.
-- Obsidian 내부 API(공개 typings에 없는 것)는 `internals.ts`에만, 쓰는 곳마다 없을 때의 길을 둠. Obsidian 업데이트 뒤 다시 확인.
 - 가볍고 언어에 매이지 않게: 심볼은 글자만으로 (언어 서버·색인 없음), 네이티브 binary 없음, 언어·테마는 처음 쓸 때 불러옴.
-- 테스트가 닿는 파일은 Obsidian API 없이, 서로는 `.ts`까지 적어 import (Node.js가 그대로 돌림).
-- 문서에 em dash를 쓰지 않음.
 
 ## 목록
 
